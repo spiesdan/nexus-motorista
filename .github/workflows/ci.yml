@@ -1,0 +1,62 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+concurrency:
+    group: nexus-motorista-ci-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    web:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+              with:
+                  node-version: '22'
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@3.6.4 --activate
+                  yarn --version
+
+            - name: Install dependencies (immutable)
+              run: yarn install --immutable
+
+            - name: Secret scan (tree)
+              run: yarn check:secrets
+
+            - name: License scan
+              run: yarn check:licenses
+
+            - name: Brand scan (tree)
+              run: yarn check:brand
+
+            - name: Typecheck
+              run: yarn typecheck
+
+            - name: Lint
+              run: yarn lint
+
+            - name: Unit tests
+              run: yarn test --ci --runInBand --no-watchman
+
+            - name: Web production build
+              run: yarn web:build --env publicPath=/motorista/
+
+            - name: Secret scan (dist)
+              run: node scripts/check-secrets.mjs --dist
+
+            - name: Brand scan (dist)
+              run: node scripts/check-brand.mjs --dist

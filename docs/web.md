@@ -1,50 +1,58 @@
-# Web build
+# Build web do app do motorista (N1)
 
-The v3 app also runs in a browser, from the same screens, theme and data layer as the native apps. It is a phone-shaped app: below 480px wide it fills the screen, and on a wider screen it stays a centred 480px column.
+O build web é a superfície N1 do fork AGPL `spiesdan/nexus-motorista`. Ele é servido em
+`/motorista/`, fala somente com `/api/v1/motorista-app/*` no Nexus e usa React + CSS próprio
+com Leaflet como fallback de mapa e Google Maps JavaScript API quando o config público traz
+uma chave de navegador.
+
+## Rodando localmente
+
+Requisitos: Node 22, Corepack e Yarn 3.6.4.
 
 ```bash
-yarn web         # dev server on http://localhost:8080 (WEB_PORT to change it)
-yarn web:build   # production build in dist/
+corepack enable
+corepack prepare yarn@3.6.4 --activate
+yarn install --immutable
+yarn typecheck
+yarn lint
+yarn test --ci --runInBand
+yarn web:build --env publicPath=/motorista/
 ```
 
-CI runs `yarn web:build` on every pull request. Serve `dist/` from any static host that falls back to `index.html`, because the app's routes are real URLs (`/Orders/OrderDetail?orderId=…`). The browser's back button, a reload and a shared link all work. Use HTTPS: browsers only allow location and camera on a secure origin (`localhost` is exempt).
+Saída em `dist/` (sem source maps). `dist/index.html` contém
+`<meta name="nexus-api-base" content="">`; o container substitui pelo valor de
+`MOTORISTA_API_BASE` na inicialização, sem segredo.
 
-## Setting up a deployment
+## Runtime config
 
-- **CORS:** the Fleetbase API must allow the site's origin, or every request fails in the browser.
-- **Secrets:** `webpack.config.js` has an allowlist (`PUBLIC_ENV`), and nothing else from `.env` reaches the bundle. `FLEETBASE_KEY` is never on it, because anyone can read a browser bundle. If your instance needs a key before sign-in, set `FLEETBASE_WEB_KEY` to one that is safe to publish; a driver's own token replaces it at sign-in.
-- **Map tiles:** the default is OpenStreetMap's public tile server, whose usage policy does not cover production traffic. Set `MAP_TILES_LIGHT` (and optionally `MAP_TILES_DARK`) to a provider you have terms with. Without a dark style, the light tiles are inverted.
+`GET /api/v1/motorista-app/config` é público e tem allowlist fechada:
 
-`ENVFILE` picks another env file: `ENVFILE=.env.prod yarn web:build`. A client's `brand/` folder applies as it does on native, including `brand/fonts`.
+- `maps { provider, browser_key?, fallback_tiles { light, dark } }`
+- `branding { name, logo_url, primary }`
+- `controller { name, cnpj?, privacy_url, privacy_policy_url, terms_url, dpo_email, dpo_name?, contact_channel?, support_url? }`
+- `api_base` (vazio = same-origin) e `source { url, version, commit }`
 
-## How native packages are replaced
+Sem `controller` completo (nome, política, termos e DPO ou canal de agente de pequeno porte) o
+login é bloqueado em produção. O app nunca tem link padrão de terceiros; os links vêm do
+controlador.
 
-App code imports the same module names on every platform. `resolve.alias` in `webpack.config.js` points packages with no browser build at the implementations in `web/`, and platform files (`*.web.tsx`) replace the two camera components:
+## Privacidade e segurança
 
-| Package | On the web |
-|---|---|
-| `react-native-maps` | Leaflet, with markers rendered as real React children |
-| `@gorhom/bottom-sheet` | A sheet with the same API, snap points and drag to dismiss |
-| `react-native-signature-canvas` | An HTML canvas |
-| `CameraCapture`, `QrCodeScanner` (`react-native-vision-camera`) | `getUserMedia`, with ZXing decoding QR and Code 128 |
-| `react-native-background-geolocation` | `navigator.geolocation`, posting fixes to the same tracking URL |
-| `react-native-permissions` | The Permissions API; a browser's "denied" is `blocked` |
-| `react-native-notifications` | The Notification API |
-| `react-native-background-fetch` | Reports itself as unavailable |
-| `react-native-device-info`, `react-native-i18n`, `react-native-config` | The browser's own values and the public config |
+- Credencial `ndm_` apenas em `sessionStorage`/memória; nunca cookie, `localStorage` ou URL.
+- Fila offline por org+motorista, limpa no logout, com expiração local em 7 dias; foto nunca
+  entra na fila; `GET` nunca enfileira; 401/403 pausa o dreno sem apagar a fila em silêncio.
+- GPS só com app aberto, autenticado e carga em rota (`status_carga=em_rota`), payload mínimo
+  `{ shipment_id, latitude, longitude, precisao_m? }`; para em logout, 401/403 e aba oculta.
+- Sem OTP/SMS, platform token, SocketCluster, push ou background.
+- Sem `unsafe-eval` na CSP do app; Google Maps é carregado por script externo com callback.
+- Imagem estática publicada por tag + digest; cabeçalhos no Caddy do container e exemplo de
+  middleware Traefik em `deploy/`.
 
-Reanimated, Gesture Handler, Screens, SVG, MMKV (on `localStorage`), Localize and BootSplash use their own web builds.
+## Não medido / limites
 
-`web/babel-plugin-rn-props.js` turns the React Native props that do nothing in a browser into working ones: `accessibilityState` and `accessibilityValue` into ARIA attributes, and `start`/`end` into logical CSS offsets. `web/fonts.ts` registers the theme's fonts with `@font-face`.
-
-## What a browser can't do
-
-- **Tracking stops when the tab closes or is suspended.** Location is only sent while the page is running, so the native apps remain the way to track a driver through a shift.
-- **No remote push.** There is no device token for the push service, and the socket keeps the app live only while it is open. Local notifications work once permission is granted.
-- **Scanning needs a camera and permission.** There is no manual entry on the proof screen yet, so a driver who can't use the camera can't complete a scan step. Photos can also be chosen from the device.
-- **Native navigation apps may not open.** Hand-off falls back to the web version of the map.
-- **"Open settings" can't open the browser's settings.** A blocked permission has to be changed from the site controls in the address bar.
-
-## Adding a dependency
-
-A package that needs native code breaks this build, and CI will say so. Add an implementation to `web/`, alias it in `webpack.config.js`, and add it to the table above. Packages published as untranspiled source must also match `SOURCE_PACKAGES` in the config.
+- Fora do N1: ofertas, ganhos/payouts, criar pedido, combustível, caixa/COD, chat, inspeções,
+  turnos, veículos, documentos, ocorrências, assinatura/scan/multi-POD, reotimizar/editar item,
+  tracker, compartilhar viagem e push.
+- Rastreamento em segundo plano não existe no web: ao fechar/suspender a aba o envio para.
+- Google Maps real só é exercitado quando o ambiente entrega `maps.provider=google` com chave
+  restrita por referrer/API; sem chave o app degrada para Leaflet/OpenFreeMap/URL configurada.

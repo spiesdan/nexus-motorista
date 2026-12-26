@@ -1,0 +1,47 @@
+# Avisos de terceiros — nexus-motorista
+
+Este projeto é distribuído sob GNU Affero General Public License v3.0 ou posterior
+(AGPL-3.0-or-later). O texto completo está em `LICENSE.md`.
+
+## Origem e modificações
+
+- **Fleetbase Navigator** (upstream): Copyright (c) Fleetbase Pte Ltd e contribuidores.
+  Licenciado sob AGPL-3.0-or-later. Base: tag `v3.0.10`, commit
+  `b928bfbf44c870980f29a160226705d46b0c1fcd`. O código-fonte público deste fork está em
+  https://github.com/spiesdan/nexus-motorista, com as modificações em `MODIFICATIONS.md`.
+- O nome Fleetbase é usado apenas para atribuição da obra original. Este fork não é afiliado,
+  endossado ou patrocinado pela Fleetbase Pte Ltd.
+
+## Bibliotecas e serviços do build web N1
+
+- **React** e **React DOM**: MIT.
+- **Leaflet**: BSD-2-Clause. Copyright (c) 2010-2024, Vladimir Agafonkin; 2010-2011, CloudMade;
+  contribuidores.
+- **Fontes Archivo** (Omnibus-Type): SIL Open Font License 1.1 — texto em
+  `assets/font-licenses/OFL-Archivo.txt`.
+- **Fontes JetBrains Mono** (JetBrains): SIL Open Font License 1.1 — texto em
+  `assets/font-licenses/OFL-JetBrainsMono.txt`.
+- **Fontes Geist e Geist Mono** (Vercel e colaboradores): SIL Open Font License 1.1 — texto em
+  `assets/font-licenses/OFL-Geist.txt`.
+- **Font Awesome Free**: atribuição exigida pelo upstream (ícones CC BY 4.0, código MIT); não é
+  empacotado no build web N1.
+- **OpenStreetMap**: dados © contribuidores do OpenStreetMap, disponíveis sob Open Database
+  License (ODbL). **OpenFreeMap**: serviço de tiles com atribuição exigida.
+- **Google Maps Platform / Google Maps JavaScript API**: uso sujeito aos Termos de Serviço do
+  Google Maps Platform e à atribuição do Google; a chave de navegador é entregue em runtime
+  pelo `GET /api/v1/motorista-app/config`, restrita por referrer HTTP e por API.
+
+Os pacotes `@fleetbase/sdk` e `@fleetbase/storefront` (AGPL-3.0-or-later) existiam no upstream
+v3.0.10 e foram removidos deste build web N1, que fala diretamente com o namespace Nexus.
+
+## Ambiente de runtime
+
+O app pode ser configurado pelo controlador para usar o Sentry do próprio controlador. Sem DSN
+configurado, o envio de relatórios de erro permanece desligado.
+
+## Papéis LGPD
+
+O **Nexus é o fornecedor do software** e não decide como os dados dos motoristas são tratados.
+O controlador dos dados é o operador da instalação, identificado na configuração pública do app
+(nome, CNPJ quando houver, DPO/canal de privacidade, política e termos). A lista consolidada de
+dependências e suas licenças está em `docs/licencas.md`.

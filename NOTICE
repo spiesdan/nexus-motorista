@@ -21,8 +21,5 @@ This fork is not affiliated with, endorsed by, or sponsored by Fleetbase Pte
 Ltd. The Fleetbase name is used only for attribution of the original work and
 does not grant any trademark rights.
 
-Upstream license texts remain in the repository (for example, in
-assets/font-licenses). The consolidated third-party notices (docs/licencas.md
-and THIRD_PARTY_NOTICES) are added as the adaptation lands; until then, the
-dependency licenses are those declared by the packages in yarn.lock and their
-own license files.
+Third-party notices are consolidated in THIRD_PARTY_NOTICES and
+docs/licencas.md. Upstream font license texts remain in assets/font-licenses.

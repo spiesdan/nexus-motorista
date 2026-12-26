@@ -1,47 +1,110 @@
 /**
- * Durable key/value for the v3 tree.
+ * Armazenamento local do N1 web.
  *
- * A thin wrapper rather than a reuse of src/hooks/use-storage.ts: that module
- * carries pre-existing type errors (it does not compile under the v3 strict
- * program) and mutates its MMKV instance via Object.assign to bolt on a legacy
- * API. Both instances address the same underlying native store, so v2 and v3
- * read each other's keys during the parallel period.
- *
- * Keys written here are namespaced `v3.` so a cutover — or a rollback — can
- * clear one tree's state without touching the other.
+ * Usa localStorage quando existe (navegador) e memória como fallback para
+ * testes/SSR. O token NÃO mora aqui: fica em tokenStore (sessionStorage/memória).
  */
-import { createMMKV } from 'react-native-mmkv';
+const memory = new Map<string, string>();
 
-const mmkv = createMMKV();
+function localStore(): Storage | null {
+    try {
+        if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+    } catch {
+        /* acesso bloqueado: cai na memória */
+    }
+    return null;
+}
 
-export const V3_PREFIX = 'v3.';
+export const LOCAL_PREFIX = 'nexus.motorista.';
 
-const k = (key: string) => (key.startsWith(V3_PREFIX) ? key : `${V3_PREFIX}${key}`);
+export function readRaw(key: string): string | null {
+    const store = localStore();
+    if (store) {
+        try {
+            return store.getItem(key);
+        } catch {
+            /* ignore */
+        }
+    }
+    return memory.has(key) ? (memory.get(key) as string) : null;
+}
+
+export function writeRaw(key: string, value: string): void {
+    memory.set(key, value);
+    const store = localStore();
+    if (store) {
+        try {
+            store.setItem(key, value);
+        } catch {
+            /* quota/privado: mantém memória */
+        }
+    }
+}
+
+export function removeKey(key: string): void {
+    memory.delete(key);
+    const store = localStore();
+    if (store) {
+        try {
+            store.removeItem(key);
+        } catch {
+            /* ignore */
+        }
+    }
+}
 
 export function readJSON<T>(key: string, fallback: T): T {
-    const raw = mmkv.getString(k(key));
-    if (raw === undefined) return fallback;
+    const raw = readRaw(key);
+    if (raw === null) return fallback;
     try {
         return JSON.parse(raw) as T;
     } catch {
-        // Corrupt entry: prefer the fallback over throwing on app start.
         return fallback;
     }
 }
 
 export function writeJSON(key: string, value: unknown): void {
-    mmkv.set(k(key), JSON.stringify(value));
+    writeRaw(key, JSON.stringify(value));
 }
 
 export function remove(key: string): void {
-    mmkv.remove(k(key));
+    removeKey(key);
 }
 
-/** Clear only v3 state — used by sign-out and by a cutover rollback. */
-export function clearV3(): void {
-    for (const key of mmkv.getAllKeys()) {
-        if (key.startsWith(V3_PREFIX)) mmkv.remove(key);
+export function listKeys(prefix: string = ''): string[] {
+    const keys = new Set<string>(memory.keys());
+    const store = localStore();
+    if (store) {
+        try {
+            for (let i = 0; i < store.length; i += 1) {
+                const key = store.key(i);
+                if (key) keys.add(key);
+            }
+        } catch {
+            /* ignore */
+        }
     }
+    return [...keys].filter((key) => key.startsWith(prefix));
 }
 
-export { mmkv };
+export function clearPrefix(prefix: string): number {
+    let removed = 0;
+    for (const key of listKeys(prefix)) {
+        removeKey(key);
+        removed += 1;
+    }
+    return removed;
+}
+
+/** Limpa caches/fila/ciência local de um motorista/org. */
+export function clearDriverScope(orgId?: string, driverId?: string): void {
+    if (!orgId || !driverId) return;
+    clearPrefix(`${LOCAL_PREFIX}queue.${orgId}.${driverId}`);
+    removeKey(`${LOCAL_PREFIX}notice.${orgId}.${driverId}`);
+    removeKey(`${LOCAL_PREFIX}last-position.${orgId}.${driverId}`);
+}
+
+/** Testes: esvazia o fallback em memória. */
+export function __resetMemoryStorage(): void {
+    memory.clear();
+}

@@ -2,31 +2,23 @@ name: Dependency Review
 
 on:
     pull_request:
-        branches:
-            - main
-            - 'dev-v*'
+        branches: [main]
 
 permissions:
     contents: read
+    pull-requests: write
 
 concurrency:
-    group: navigator-dependency-review-${{ github.ref }}
+    group: nexus-motorista-dependency-review-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
     dependency-review:
         runs-on: ubuntu-latest
-        permissions:
-            contents: read
         steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
             - name: Review dependency changes
-              uses: actions/dependency-review-action@v5
+              uses: actions/dependency-review-action@da24556b548a50705dd671f47852072ea4c105d9
               with:
                   fail-on-severity: high
-                  # activesupport comes in only through CocoaPods (build tooling, never shipped in the app).
-                  # GHSA-8474-xrp6-wh69 is fixed only in activesupport 8.0.5.2+, and cocoapods-core 1.17
-                  # (the latest) requires activesupport < 8. The flaw needs Action Cable or untrusted input
-                  # to safe_constantize, neither of which pod install has. Remove once CocoaPods allows 8.
-                  allow-ghsas: GHSA-8474-xrp6-wh69

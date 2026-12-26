@@ -1,8 +1,5 @@
 # Font licenses
 
-Archivo and JetBrains Mono are both SIL Open Font License 1.1.
-
-These live outside `assets/fonts/` deliberately: `react-native.config.js` links
-everything in that directory into the app bundle, and shipping licence text
-inside the IPA/APK is waste. Attribution belongs on the in-app legal screen
-(see `docs/redesign/03-DESIGN-GAP-SPEC.md` → H3).
+Archivo, JetBrains Mono and Geist/Geist Mono are all SIL Open Font License 1.1.
+The full license texts are kept in this folder and referenced by
+`THIRD_PARTY_NOTICES` and the in-app About/Legal screen.

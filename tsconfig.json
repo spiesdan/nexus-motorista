@@ -1,8 +1,3 @@
 {
-    "compilerOptions": {
-        "baseUrl": ".",
-        "paths": {
-            "*": ["*", "*.native", "*.web"]
-        }
-    }
+    "extends": "./tsconfig.v3.json"
 }
