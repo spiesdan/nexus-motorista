@@ -80,7 +80,10 @@ export function OrdersScreen({ orders, loading, error, refresh, onOpenOrder, has
                 ) : null}
                 {error && orders.length ? (
                     <Banner tone="warning" testId="orders-refresh-error">
-                        Não foi possível atualizar a lista agora: {friendlyError(error)}
+                        Não foi possível atualizar a lista agora: {friendlyError(error)}{' '}
+                        <Button variant="ghost" onClick={refresh} testId="orders-refresh-retry">
+                            Tentar novamente
+                        </Button>
                     </Banner>
                 ) : null}
                 {loading && !orders.length ? <Spinner label="Carregando suas entregas..." /> : null}
