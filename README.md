@@ -8,6 +8,9 @@
 > - **Modificações:** `MODIFICATIONS.md` e `docs/modificacoes-nexus.md`.
 > - **Origem:** `fleetbase/navigator-app`, tag `v3.0.10`
 >   (`b928bfbf44c870980f29a160226705d46b0c1fcd`) — veja `UPSTREAM.md`.
+> - **Como buildar web:** com Node.js `^20.19.4 || ^22.13.0 || ^24.3.0 || >=25.0.0`
+>   e Yarn, rode `yarn install` e depois `yarn web:build`; a build de produção
+>   sai em `dist/` (veja `docs/web.md`).
 > - **Sem afiliação, endosso ou patrocínio da Fleetbase.** O nome Fleetbase é
 >   usado só para atribuição da obra original.
 >

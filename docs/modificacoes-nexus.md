@@ -11,5 +11,5 @@ projeto Nexus sobre o Navigator v3.0.10 é listada aqui com data e arquivos.
 
 As modificações da fase N1 (adaptação às APIs `/api/v1/motorista-app/*`,
 login Nexus, credencial `ndm_`, marca Nexus/white-label, telas legais e oferta
-de código-fonte, Google Maps no web, cortes de extrass) entram aqui conforme
+de código-fonte, Google Maps no web, cortes de extras) entram aqui conforme
 forem mescladas.
