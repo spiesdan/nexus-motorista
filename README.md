@@ -1,3 +1,22 @@
+# nexus-motorista (fork do projeto Nexus)
+
+> **Fork do Fleetbase Navigator v3.0.10 adaptado às APIs do Nexus.**
+>
+> - **Licença:** AGPL-3.0-or-later — veja `LICENSE.md`.
+> - **Código-fonte desta versão modificada (AGPL §13):** este repositório
+>   público, no tag/commit correspondente à build publicada.
+> - **Modificações:** `MODIFICATIONS.md` e `docs/modificacoes-nexus.md`.
+> - **Origem:** `fleetbase/navigator-app`, tag `v3.0.10`
+>   (`b928bfbf44c870980f29a160226705d46b0c1fcd`) — veja `UPSTREAM.md`.
+> - **Sem afiliação, endosso ou patrocínio da Fleetbase.** O nome Fleetbase é
+>   usado só para atribuição da obra original.
+>
+> O README original do upstream segue abaixo (em inglês), preservado como
+> registro; a adaptação de marca, textos e telas legais para o Nexus entra na
+> fase N1.
+
+---
+
 <p align="center">
   <img src="https://flb-assets.s3.ap-southeast-1.amazonaws.com/static/fleetbase-logo-svg.svg" width="380" height="100" alt="Fleetbase" />
 </p>
