@@ -9,6 +9,7 @@ import { N1_CAPABILITIES, whitelistServerFeatures } from './capabilities';
 import { friendlyError } from './errors';
 import { nexusApi, normalizeOrganization, type NexusDriver, type NexusOrganization } from './api';
 import { describeQueuedMutation } from './describeMutation';
+import { shouldRefreshAfterQueueChange, wireQueueRecovery } from './networkRecovery';
 import { acknowledgeNotice, clearNoticeAck, readNoticeAck, type NoticeAck } from './legal';
 
 export type SessionStatus = 'loading' | 'signedOut' | 'signedIn' | 'offline';
@@ -333,8 +334,20 @@ export function NexusProvider({ children, initialLoaded, production, queue = mut
     );
 
     useEffect(() => {
-        return adapter.onReachabilityChange((reachable) => {
-            if (reachable && adapter.hasUserToken()) void queue.flush();
+        return wireQueueRecovery({ adapter, queue, target: typeof window !== 'undefined' ? window : undefined });
+    }, [adapter, queue]);
+
+    // A2: quando um item da fila é enviado com sucesso (manual ou automático), atualiza as consultas
+    // abertas (ex.: Minhas entregas) para refletir o novo estado e limpar avisos de erro antigos.
+    const queueCountRef = useRef(queue.snapshot().items.length);
+    useEffect(() => {
+        queueCountRef.current = queue.snapshot().items.length;
+        return queue.subscribe((snap) => {
+            const previous = queueCountRef.current;
+            queueCountRef.current = snap.items.length;
+            if (shouldRefreshAfterQueueChange(previous, snap.items.length, statusRef.current === 'signedIn' && adapter.hasUserToken())) {
+                setRefreshSignal((n) => n + 1);
+            }
         });
     }, [adapter, queue]);
 

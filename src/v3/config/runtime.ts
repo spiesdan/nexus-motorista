@@ -205,7 +205,7 @@ export async function loadRuntimeConfig(options: LoadOptions = {}): Promise<Load
     const timer = setTimeout(() => abort.abort(), timeoutMs);
     try {
         const url = `${initialBase}/${API_NAMESPACE}/config`;
-        const response = await fetchImpl(url, { method: 'GET', headers: new Headers({ Accept: 'application/json' }), signal: abort.signal, credentials: 'omit' });
+        const response = await fetchImpl(url, { method: 'GET', headers: new Headers({ Accept: 'application/json' }), signal: abort.signal, credentials: 'omit', cache: 'no-store' });
         if (!response.ok) throw new Error(`config ${response.status}`);
         const json = (await response.json()) as unknown;
         const raw = json && typeof json === 'object' && 'data' in (json as Record<string, unknown>) ? (json as { data: unknown }).data : json;
