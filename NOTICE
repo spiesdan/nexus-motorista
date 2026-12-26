@@ -12,13 +12,17 @@ see LICENSE.md.
 Original copyright and attribution are preserved:
 Copyright (c) Fleetbase Pte Ltd <hello@fleetbase.io> and contributors.
 
-Modifications made by the Nexus project are listed in MODIFICATIONS.md. The
-Corresponding Source of the modified version served to users is available in
-this public repository, at the tag/commit matching each published build.
+Modifications made by the Nexus project are listed in MODIFICATIONS.md and
+docs/modificacoes-nexus.md. The Corresponding Source of the modified version
+served to users is available in this public repository, at the tag/commit
+matching each published build.
 
 This fork is not affiliated with, endorsed by, or sponsored by Fleetbase Pte
 Ltd. The Fleetbase name is used only for attribution of the original work and
 does not grant any trademark rights.
 
-Third-party components and licenses are documented in the repository (see
-docs/licencas.md and the THIRD_PARTY_NOTICES produced during the adaptation).
+Upstream license texts remain in the repository (for example, in
+assets/font-licenses). The consolidated third-party notices (docs/licencas.md
+and THIRD_PARTY_NOTICES) are added as the adaptation lands; until then, the
+dependency licenses are those declared by the packages in yarn.lock and their
+own license files.
