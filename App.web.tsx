@@ -1,5 +1,2 @@
-/**
- * The web build is v3 only. The v2 tree was never designed for the browser, and
- * its screens are not worth bundling: NAVIGATOR_V3 selects between native trees.
- */
-export { default } from './App.v3';
+/** Build web N1: superfície React web do app do motorista (substitui o shell React Native no web). */
+export { NexusApp as default } from './src/v3/nexus/App';

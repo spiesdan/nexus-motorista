@@ -1,0 +1,39 @@
+{
+    admin off
+    auto_https off
+}
+
+:80 {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        X-Frame-Options "DENY"
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        Cross-Origin-Opener-Policy "same-origin"
+        Cross-Origin-Resource-Policy "same-origin"
+        Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+        # style-src 'unsafe-inline' é necessário para Google Maps/Leaflet injetarem estilos;
+        # img-src https: cobre logo do controlador, tiles do config e URL assinada do comprovante;
+        # connect-src inclui MOTORISTA_API_BASE para o modo subdomínio (mesma allowlist exata).
+        Content-Security-Policy "default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com https://tiles.openfreemap.org {$MOTORISTA_API_BASE}; font-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:; manifest-src 'self'"
+        -Server
+    }
+    redir /motorista /motorista/ 308
+    handle_path /motorista/* {
+        root * /srv/motorista
+        @hashed path_regexp hashed \.[0-9a-f]{8,}\.(?:js|css|ttf|otf|woff2?|svg|png|jpg|jpeg|webp)$
+        handle @hashed {
+            header Cache-Control "public, max-age=31536000, immutable"
+            file_server
+        }
+        handle {
+            # Cobre /motorista/, /motorista/index.html e deep links SPA (/motorista/rota): nunca cachear HTML.
+            header Cache-Control "no-store"
+            try_files {path} /index.html
+            file_server
+        }
+    }
+    respond /healthz 200
+    respond / 404
+}

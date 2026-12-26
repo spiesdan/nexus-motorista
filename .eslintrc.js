@@ -1,12 +1,15 @@
-/**
- * `extends: '@react-native-community'` referenced a package that is not
- * installed — the project depends on @react-native/eslint-config (the renamed
- * successor), so `yarn lint` failed before linting anything.
- */
 module.exports = {
     root: true,
-    extends: '@react-native',
+    parser: '@typescript-eslint/parser',
+    parserOptions: { ecmaVersion: 2022, sourceType: 'module', ecmaFeatures: { jsx: true } },
+    plugins: ['@typescript-eslint'],
+    env: { browser: true, node: true, es2022: true, jest: true },
+    extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended'],
     rules: {
-        'react/prop-types': 'off',
+        'no-console': 'error',
+        '@typescript-eslint/no-explicit-any': 'off',
+        '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
+    ignorePatterns: ['dist/', 'node_modules/', 'src/v3/nexus/__tests__/'],
+    overrides: [{ files: ['scripts/*.mjs'], rules: { 'no-console': 'off' } }],
 };

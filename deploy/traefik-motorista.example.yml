@@ -1,0 +1,15 @@
+# Roteamento Traefik para o app estático em /motorista/.
+# Os cabeçalhos (CSP, Permissions-Policy, COOP/CORP, HSTS, Cache-Control) são
+# aplicados pelo Caddy do container — NÃO os duplique aqui para evitar duas CSPs
+# (o navegador aplica a interseção e o modo subdomínio quebraria).
+# Passe MOTORISTA_API_BASE ao container para a CSP incluir a base exata da API.
+http:
+    routers:
+        nexus-motorista:
+            rule: Host(`app.exemplo.com`) && PathPrefix(`/motorista`)
+            service: nexus-motorista
+    services:
+        nexus-motorista:
+            loadBalancer:
+                servers:
+                    - url: http://nexus-motorista:80

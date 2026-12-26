@@ -1,14 +1,5 @@
-// First: a hosted preview swaps storage and fetch before any other module reads them.
-import './src/v3/preview/boot';
-import { createRoot } from 'react-dom/client';
-import App from './App.web';
-import { registerWebFonts } from './web/fonts';
+/** Entrada do build web N1 do app do motorista do Nexus. */
+import { mountApp } from './src/v3/nexus/bootstrap';
 import './web/global.css';
 
-registerWebFonts();
-
-const rootElement = document.getElementById('root');
-
-if (rootElement) {
-    createRoot(rootElement).render(<App />);
-}
+mountApp();
