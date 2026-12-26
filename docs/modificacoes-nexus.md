@@ -32,3 +32,5 @@ projeto Nexus sobre o Navigator v3.0.10 é listada aqui com data e arquivos.
   com app aberto e carga em rota; Google Maps JS via config + fallback Leaflet;
   imagem estática/Caddy/CSP, workflow de publicação por tag+digest, testes
   unitários/render, README e docs atualizados.
+
+- **2026-12-26 — S-1 (carga multi-motorista):** o app conta progresso/paradas apenas do que o backend devolver para o motorista autenticado após o detalhe carregar (resumo só como fallback de carregamento), mostra estado vazio explicando que só as paradas atribuídas aparecem e ganhou fixture/teste de carga compartilhada (`manifest-multi-motorista.json`).

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNexus, useQueueSnapshot } from '../session';
 import { friendlyError } from '../errors';
-import { formatDateShort, manifestStatusLabel, type ManifestDetail, type OrderProjection } from '../api';
+import { formatDateShort, manifestProgressCounts, manifestStatusLabel, type ManifestDetail, type OrderProjection } from '../api';
 import { formatDistance, formatDuration, latLngOfPlace, isManifestEmRota, type LatLng, type RouteGeometry } from '../geo';
 import { Banner, Button, Card, EmptyState, ScreenHeader, Spinner, StatusPill } from '../components/ui';
 import { Icon } from '../components/Icon';
@@ -13,6 +13,7 @@ export interface TodayScreenProps {
     selectedManifestId?: string;
     onSelectManifest: (id: string) => void;
     manifest: ManifestDetail | null;
+    manifestDetailLoaded: boolean;
     manifestLoading: boolean;
     route: RouteGeometry | null;
     userPosition: LatLng | null;
@@ -32,6 +33,7 @@ export function TodayScreen({
     selectedManifestId,
     onSelectManifest,
     manifest,
+    manifestDetailLoaded,
     manifestLoading,
     route,
     userPosition,
@@ -50,8 +52,9 @@ export function TodayScreen({
 
     const stops = manifest?.stops ?? [];
     const nextStop = stops.find((s) => s.status === 'arrived') ?? stops.find((s) => s.status !== 'completed');
-    const completed = manifest?.delivered_count ?? stops.filter((s) => s.status === 'completed').length;
-    const total = manifest?.stops_count ?? stops.length;
+    const progress = manifestProgressCounts(manifest, manifestDetailLoaded);
+    const completed = progress.completed;
+    const total = progress.total;
     const pendingOrders = orders.filter((o) => !['entregue', 'devolvido', 'completed', 'returned'].includes(String(o.status ?? '')));
     const vehicleLabel = manifest?.vehicle
         ? 'placa' in (manifest.vehicle as object)
@@ -136,10 +139,10 @@ export function TodayScreen({
                                 {formatDuration(manifest.total_duration_s) ? <span>Tempo estimado: {formatDuration(manifest.total_duration_s)}</span> : null}
                             </div>
                             {total > 0 ? (
-                                <div className="nx-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed} aria-label={`${completed} de ${total} paradas concluídas`}>
+                                <div className="nx-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed} aria-label={`${completed} de ${total} paradas atribuídas a você concluídas`}>
                                     <div className="nx-progress-head">
                                         <span>
-                                            {completed} de {total} paradas concluídas
+                                            {completed} de {total} paradas atribuídas a você
                                         </span>
                                         <span>{Math.round((completed / total) * 100)}%</span>
                                     </div>
@@ -201,7 +204,11 @@ export function TodayScreen({
                             </Card>
                         ) : stops.length ? (
                             <Card testId="today-all-done">
-                                <p className="nx-body nx-strong">Todas as paradas desta carga foram concluídas.</p>
+                                <p className="nx-body nx-strong">Todas as paradas atribuídas a você foram concluídas.</p>
+                            </Card>
+                        ) : manifestDetailLoaded ? (
+                            <Card testId="today-no-scoped-stops">
+                                <p className="nx-body">Nenhuma parada atribuída a você nesta carga. Esta carga pode ter outros motoristas; aqui aparecem só as suas paradas e pedidos.</p>
                             </Card>
                         ) : null}
                     </>

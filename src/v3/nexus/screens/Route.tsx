@@ -15,6 +15,7 @@ export interface RouteScreenProps {
     manifest: ManifestDetail | null;
     route: RouteGeometry | null;
     userPosition: LatLng | null;
+    manifestDetailLoaded: boolean;
     loading: boolean;
     error: unknown;
     refresh: () => void;
@@ -35,6 +36,7 @@ export function RouteScreen({
     manifest,
     route,
     userPosition,
+    manifestDetailLoaded,
     loading,
     error,
     refresh,
@@ -167,10 +169,12 @@ export function RouteScreen({
                             <h2 className="nx-section-title">Paradas em ordem</h2>
                             <span className="nx-muted">{stops.length} parada(s)</span>
                         </div>
-                        {stops.length === 0 ? (
-                            <EmptyState icon="pin" title="Sem paradas nesta carga">
-                                Quando o despachante incluir destinos e publicar a rota, as paradas aparecem aqui.
+                        {manifestDetailLoaded && stops.length === 0 ? (
+                            <EmptyState icon="pin" title="Sem paradas atribuídas a você">
+                                Esta carga pode ter outros motoristas. Aqui aparecem só as suas paradas e pedidos; o despachante atribui novas paradas pelo console.
                             </EmptyState>
+                        ) : stops.length === 0 ? (
+                            <Spinner label="Carregando suas paradas..." />
                         ) : (
                             <ol className="nx-stop-list" data-testid="route-stops">
                                 {stops.map((stop) => (

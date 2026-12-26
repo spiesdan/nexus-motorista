@@ -58,3 +58,7 @@ controlador.
 - Rastreamento em segundo plano não existe no web: ao fechar/suspender a aba o envio para.
 - Google Maps real só é exercitado quando o ambiente entrega `maps.provider=google` com chave
   restrita por referrer/API; sem chave o app degrada para Leaflet/OpenFreeMap/URL configurada.
+
+## Escopo por motorista dentro da carga (S-1)
+
+Cargas podem ter mais de um motorista (`shipment_orders.motorista_id` e veículo do motorista no snapshot ativo). O backend deve devolver em manifests, detalhe/paradas, `GET orders`, `GET orders/:id`, `proofs` e aceitar em toda mutação **somente pedidos atribuídos ao motorista autenticado**; pedido de outro motorista responde 404 uniforme. O app não presume que a carga inteira é sua: quando o detalhe chega, o progresso e as paradas são contados apenas do que foi devolvido para o motorista (`manifestProgressCounts` em `api.ts`), com o resumo usado somente como fallback durante o carregamento; paradas/pedidos de outros motoristas não aparecem e a lista vazia explica que só as paradas atribuídas ao motorista são mostradas. Fixture de regressão: `src/v3/nexus/__tests__/fixtures/manifest-multi-motorista.json` + `multi-driver-scope.test.ts`. O PR #1370 do Backend (head 0f41c56c) foi reprovado por S-1/S-2/S-3 e não deve ser integrado sem correção/revisão da Segurança.

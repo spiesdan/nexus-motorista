@@ -1,0 +1,38 @@
+{
+  "id": "ship-multi-1",
+  "numero": "CARGA-COMPARTILHADA-9",
+  "status": "in_progress",
+  "status_carga": "em_rota",
+  "revision": 4,
+  "rota_versao_confirmada": null,
+  "scheduled_date": "2026-12-26",
+  "driver_id": "drv-ana",
+  "driver_name": "Ana",
+  "vehicle": { "id": "v1", "placa": "ABC1D23", "tipo": "van" },
+  "total_distance_m": 18000,
+  "total_duration_s": 3000,
+  "stops_count": 5,
+  "orders_count": 6,
+  "delivered_count": 3,
+  "pending_count": 2,
+  "stops": [
+    {
+      "id": "stop-ana-1",
+      "sequence": 1,
+      "status": "completed",
+      "place": { "id": "p1", "name": "Destino Ana 1", "address": "Rua A, 10", "location": { "type": "Point", "coordinates": [-46.63, -23.55] } },
+      "orders": [{ "id": "so-ana-1", "order_id": "order-ana-1", "numero": "PED-A1", "status": "entregue" }],
+      "order": { "id": "order-ana-1", "order_id": "order-ana-1", "numero": "PED-A1", "status": "entregue" },
+      "itens": [{ "produto_nome": "Caixa", "quantidade": 1 }]
+    },
+    {
+      "id": "stop-ana-2",
+      "sequence": 2,
+      "status": "pending",
+      "place": { "id": "p2", "name": "Destino Ana 2", "address": "Av. B, 20", "location": { "type": "Point", "coordinates": [-46.62, -23.56] } },
+      "orders": [{ "id": "so-ana-2", "order_id": "order-ana-2", "numero": "PED-A2", "status": "em_rota" }],
+      "order": { "id": "order-ana-2", "order_id": "order-ana-2", "numero": "PED-A2", "status": "em_rota" },
+      "itens": []
+    }
+  ]
+}

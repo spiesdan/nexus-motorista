@@ -362,4 +362,31 @@ export function normalizeDriver(raw: any, organization?: any): NexusDriver {
     };
 }
 
+
+export interface ManifestProgressCounts {
+    total: number;
+    completed: number;
+    pending: number;
+    /** true quando os números vêm das paradas atribuídas ao motorista; false = fallback do resumo durante o carregamento. */
+    scoped: boolean;
+}
+
+/**
+ * S-1 (escopo por motorista dentro da carga): quando o detalhe chegou, o progresso
+ * é contado APENAS das paradas devolvidas pelo servidor para este motorista. Os
+ * contadores do resumo podem refletir a carga inteira (multi-motorista) e nunca
+ * devem ser apresentados como se toda a carga fosse do motorista autenticado.
+ */
+export function manifestProgressCounts(manifest: Partial<ManifestDetail> | ManifestSummary | null | undefined, detailLoaded: boolean): ManifestProgressCounts {
+    const stops = Array.isArray(manifest?.stops) ? manifest!.stops! : [];
+    if (detailLoaded || stops.length > 0) {
+        const completed = stops.filter((stop) => stop.status === 'completed').length;
+        return { total: stops.length, completed, pending: Math.max(0, stops.length - completed), scoped: true };
+    }
+    const total = Number(manifest?.stops_count ?? 0) || 0;
+    const completed = Number(manifest?.delivered_count ?? 0) || 0;
+    const pending = Number(manifest?.pending_count ?? Math.max(0, total - completed)) || 0;
+    return { total, completed, pending, scoped: false };
+}
+
 export { friendlyError };

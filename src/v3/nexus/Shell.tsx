@@ -50,7 +50,8 @@ export function Shell() {
     }, [selectedSummary, selectedManifestId]);
 
     const detailQuery = useAsyncData(() => nexusApi.manifest(adapter, selectedSummary?.id ?? ''), [adapter, selectedSummary?.id, refreshSignal], Boolean(selectedSummary?.id));
-    const manifest: ManifestDetail | null = detailQuery.data?.id === selectedSummary?.id ? detailQuery.data : selectedSummary ? normalizeManifest({ ...selectedSummary, stops: [] }) : null;
+    const manifestDetailLoaded = Boolean(detailQuery.data?.id && detailQuery.data.id === selectedSummary?.id);
+    const manifest: ManifestDetail | null = manifestDetailLoaded ? (detailQuery.data as ManifestDetail) : selectedSummary ? normalizeManifest({ ...selectedSummary, stops: [] }) : null;
 
     const routeQuery = useAsyncData(() => nexusApi.route(adapter, selectedSummary?.id ?? ''), [adapter, selectedSummary?.id], Boolean(selectedSummary?.id));
     const route: RouteGeometry | null = routeQuery.data ? parseRouteGeometry(routeQuery.data) : null;
@@ -118,6 +119,7 @@ export function Shell() {
                 selectedManifestId={selectedSummary?.id}
                 onSelectManifest={setSelectedManifestId}
                 manifest={manifest}
+                manifestDetailLoaded={manifestDetailLoaded}
                 manifestLoading={detailQuery.loading || detailQuery.refreshing}
                 route={route}
                 userPosition={location.position}
@@ -141,6 +143,7 @@ export function Shell() {
                 manifest={manifest}
                 route={route}
                 userPosition={location.position}
+                manifestDetailLoaded={manifestDetailLoaded}
                 loading={manifestsQuery.loading}
                 error={manifestsError}
                 refresh={refresh}
