@@ -4,6 +4,7 @@ import { friendlyError } from '../errors';
 import { formatDistance, formatDuration, latLngOfPlace, navigationUrl, type LatLng, type RouteGeometry } from '../geo';
 import { manifestStatusLabel, type ManifestDetail, type ManifestStop } from '../api';
 import { Banner, Button, Card, EmptyState, ScreenHeader, Spinner, StatusPill } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { MapView } from '../maps/MapView';
 import type { MapMarkerData } from '../maps/googleMapSurface';
 
@@ -85,7 +86,7 @@ export function RouteScreen({
                 subtitle={manifest ? `${manifest.numero || manifest.id} · ${manifestStatusLabel(manifest)}` : 'Cargas atribuídas a você'}
                 action={
                     <button type="button" className="nx-icon-btn" onClick={refresh} aria-label="Atualizar rota" data-testid="route-refresh">
-                        <span aria-hidden="true">↻</span>
+                        <Icon name="refresh" size={20} />
                     </button>
                 }
             />

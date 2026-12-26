@@ -360,9 +360,6 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
                     </div>
                     <InfoRow label="Versão" value={version} />
                     <InfoRow label="Commit" value={commit} />
-                    <p className="nx-muted" data-testid="about-version-commit">
-                        Versão {version} · commit {commit}
-                    </p>
                     <p className="nx-body">
                         Licenciado sob <strong>AGPL-3.0-or-later</strong>. Copyright (c) Fleetbase Pte Ltd e contribuidores. Modificações Nexus: adaptação web N1,
                         código-fonte público neste repositório. Sem garantia. Não afiliado à Fleetbase.

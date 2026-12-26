@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { NavigatorAdapter, ApiError, isQueuedAck } from '../api/NavigatorAdapter';
 import { MutationQueue, mutationQueue, type QueueSnapshot } from '../api/queue';
 import { getSession, setSession, clearSession } from '../api/tokenStore';
-import { clearDriverScope, readJSON, writeJSON, remove } from '../api/storage';
+import { clearDriverScope, readJSON, writeJSON, remove, removeKey, LOCAL_PREFIX } from '../api/storage';
 import { applyBrandingToDocument, resolveBranding, type ResolvedBranding } from './branding';
 import { loadRuntimeConfig, loginBlockedReason, sanitizeController, fallbackConfig, type RuntimeConfig, type LoadedRuntimeConfig } from '../config/runtime';
 import { N1_CAPABILITIES, whitelistServerFeatures } from './capabilities';
@@ -157,6 +157,12 @@ export function NexusProvider({ children, initialLoaded, production, queue = mut
             if (!driverRef.current && statusRef.current === 'signedOut') return;
             clearSession();
             adapter.setUserToken(undefined);
+            // 401/403 definitivo: limpa token/sessão e caches efêmeros do motorista;
+            // a fila escopada fica pausada e só é drenada se o MESMO motorista reentrar.
+            if (orgRef.current?.id && driverRef.current) {
+                clearNoticeAck(orgRef.current.id, userIdOf(driverRef.current));
+                removeKey(`${LOCAL_PREFIX}last-position.${orgRef.current.id}.${driverRef.current.id}`);
+            }
             queue.pause();
             if (driverRef.current) setSignedOutIdentity(driverRef.current.nome);
             setToken(undefined);

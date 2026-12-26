@@ -1,0 +1,58 @@
+{
+    "n1": {
+        "appName": "App do motorista",
+        "welcome": {
+            "eyebrow": "App do motorista",
+            "title": "Seu turno de entregas, organizado.",
+            "body": "Rotas, entregas e comprovantes em um só lugar.",
+            "signIn": "Entrar com e-mail e senha"
+        },
+        "signIn": {
+            "title": "Entrar",
+            "email": "E-mail",
+            "password": "Senha",
+            "show": "Mostrar",
+            "hide": "Ocultar",
+            "submit": "Entrar",
+            "missingFields": "Informe o e-mail e a senha."
+        },
+        "notice": {
+            "title": "Antes de começar o seu turno",
+            "buttonLabel": "Entendi e continuar",
+            "softwareProviderLine": "O Nexus é o fornecedor do software e não decide como os seus dados são tratados. Quem decide é o controlador acima.",
+            "photoLine": "A foto é opcional — você pode concluir a entrega sem foto. Se alguém aparecer na imagem, avise a pessoa e evite enquadrar terceiros.",
+            "retentionLine": "Retenção: localização por até 90 dias após a conclusão da carga; credencial apagada em até 30 dias após expirar ou ser revogada; endereço IP por até 90 dias; idempotência e fila por até 7 dias; foto de comprovante pelo prazo definido na política do controlador. A fila offline é apagada ao sair."
+        },
+        "tabs": {
+            "today": "Hoje",
+            "route": "Rota",
+            "orders": "Entregas",
+            "account": "Conta"
+        },
+        "orders": {
+            "pending": "Pendentes",
+            "delivered": "Entregues",
+            "returned": "Devolvidas",
+            "arrive": "Chegar ao cliente",
+            "deliver": "Entregar",
+            "return": "Devolver",
+            "photoOptional": "A foto é opcional — você pode entregar sem foto."
+        },
+        "sync": {
+            "title": "Fila de envio",
+            "retry": "Tentar novamente",
+            "empty": "Tudo enviado"
+        },
+        "about": {
+            "title": "Sobre e licenças",
+            "license": "AGPL-3.0-or-later",
+            "noAffiliation": "Sem garantia. Não afiliado à Fleetbase."
+        },
+        "common": {
+            "back": "Voltar",
+            "cancel": "Cancelar",
+            "retry": "Tentar novamente",
+            "offline": "Sem conexão com o servidor."
+        }
+    }
+}

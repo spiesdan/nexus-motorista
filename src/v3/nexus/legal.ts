@@ -2,6 +2,7 @@
 import type { RuntimeConfig, RuntimeController } from '../config/runtime';
 import { isSafeUrl, sourceLink } from '../config/runtime';
 import { readJSON, writeJSON, removeKey } from '../api/storage';
+import pt from '../../../translations/pt.json';
 
 export const NOTICE_VERSION = 'n1-2026-12-26';
 export const NOTICE_PREFIX = 'nexus.motorista.notice.';
@@ -76,9 +77,9 @@ export function noticeCopy(config: Pick<RuntimeConfig, 'controller'>): NoticeCop
     const controller = controllerLabel(config.controller);
     return {
         version: NOTICE_VERSION,
-        title: 'Antes de começar o seu turno',
+        title: pt.n1.notice.title,
         controllerLine: `Este app é usado por ${controller} para organizar entregas e registrar o que acontece na rota.`,
-        softwareProviderLine: 'O Nexus é o fornecedor do software e não decide como os seus dados são tratados. Quem decide é o controlador acima.',
+        softwareProviderLine: pt.n1.notice.softwareProviderLine,
         locationLine:
             'Localização em rota: usada só enquanto você está logado, com uma carga em rota e o app aberto, para registrar onde a entrega está. Sem o app aberto não há rastreamento em segundo plano.',
         retentionLine:
@@ -86,6 +87,6 @@ export function noticeCopy(config: Pick<RuntimeConfig, 'controller'>): NoticeCop
         photoLine: 'A foto é opcional — você pode concluir a entrega sem foto. Se alguém aparecer na imagem, avise a pessoa e evite enquadrar terceiros.',
         rightsLine:
             'Você pode pedir acesso, correção ou exclusão dos seus dados e falar com o encarregado (DPO) pelos canais do controlador na política de privacidade.',
-        buttonLabel: 'Entendi e continuar',
+        buttonLabel: pt.n1.notice.buttonLabel,
     };
 }

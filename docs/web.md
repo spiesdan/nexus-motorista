@@ -44,7 +44,9 @@ controlador.
 - GPS só com app aberto, autenticado e carga em rota (`status_carga=em_rota`), payload mínimo
   `{ shipment_id, latitude, longitude, precisao_m? }`; para em logout, 401/403 e aba oculta.
 - Sem OTP/SMS, platform token, SocketCluster, push ou background.
-- Sem `unsafe-eval` na CSP do app; Google Maps é carregado por script externo com callback.
+- Sem `unsafe-eval` na CSP do app; Google Maps é carregado por script externo com callback. `style-src 'unsafe-inline'` é necessário por Google Maps/Leaflet; `img-src https:` cobre logo do controlador, tiles configurados e URL assinada do comprovante; `connect-src` inclui a base exata de `MOTORISTA_API_BASE` (modo subdomínio). Os cabeçalhos ficam no Caddy do container (fonte única; Traefik só roteia). Justificativa N0-1 para `style-src 'unsafe-inline'`: Google Maps JavaScript API e Leaflet injetam `style`/dimensões dinâmicas no DOM durante pan/zoom; não há `unsafe-eval` nem script inline nosso.
+- `Cache-Control: no-store` vale para `/motorista/`, `/motorista/index.html` e deep links SPA; assets com hash são `immutable`.
+- Requisições do adapter e do probe usam `credentials: 'omit'` (sem cookie same-origin). Em 401/403 definitivo o app limpa token/sessão e caches efêmeros, mantém a fila escopada pausada e só a drena se o mesmo motorista (mesma org/driver) reentrar; outro motorista tem a fila anterior descartada.
 - Imagem estática publicada por tag + digest; cabeçalhos no Caddy do container e exemplo de
   middleware Traefik em `deploy/`.
 

@@ -37,6 +37,7 @@ describe('NavigatorAdapter N1', () => {
         expect(headers.get('Accept')).toBe('application/json');
         expect(headers.get('FLEETBASE_KEY')).toBeNull();
         expect(headers.get('Cookie')).toBeNull();
+        expect(calls[0].init?.credentials).toBe('omit');
     });
 
     it('respeita host absoluto de runtime e query string', async () => {
@@ -181,7 +182,9 @@ describe('NavigatorAdapter N1', () => {
     it('probe consulta GET config do namespace', async () => {
         const { adapter, calls } = adapterWith(async () => jsonResponse({ data: {} }));
         await adapter.probe();
-        expect(calls.some((c) => c.url === '/api/v1/motorista-app/config')).toBe(true);
+        const probeCall = calls.find((c) => c.url === '/api/v1/motorista-app/config');
+        expect(probeCall).toBeTruthy();
+        expect(probeCall?.init?.credentials).toBe('omit');
     });
 
     it('setPlatformToken é no-op e sem userToken não envia Authorization', async () => {

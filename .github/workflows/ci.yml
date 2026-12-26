@@ -60,3 +60,44 @@ jobs:
 
             - name: Brand scan (dist)
               run: node scripts/check-brand.mjs --dist
+
+    docker:
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@b5ca514318bd6ebac0fb2aedd5d36ec1b5c232a2
+
+            - name: Build static image
+              uses: docker/build-push-action@48aba3b46d1b1fec4febb7c5d0c644b249a11355
+              with:
+                  context: .
+                  push: false
+                  load: true
+                  tags: nexus-motorista:ci
+                  build-args: |
+                      APP_COMMIT=ci
+                      AGPL_SOURCE_URL=https://github.com/spiesdan/nexus-motorista/tree/ci
+
+            - name: Smoke headers and SPA cache on container
+              run: |
+                  docker run -d --name motorista-ci -e MOTORISTA_API_BASE=https://api.exemplo.com -p 8080:80 nexus-motorista:ci
+                  for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz >/dev/null && break; sleep 1; done
+                  for path in /motorista/ /motorista/index.html /motorista/rota; do
+                    headers=$(curl -sSI "http://127.0.0.1:8080$path")
+                    echo "$headers" | grep -qi '^cache-control: no-store' || { echo "no-store missing on $path"; echo "$headers"; exit 1; }
+                  done
+                  headers=$(curl -sSI http://127.0.0.1:8080/motorista/)
+                  echo "$headers" | grep -qi 'content-security-policy:.*connect-src.*https://api.exemplo.com' || { echo "CSP missing API base"; exit 1; }
+                  echo "$headers" | grep -qi 'content-security-policy:.*img-src.*https:' || { echo "CSP img-src https missing"; exit 1; }
+                  echo "$headers" | grep -qi '^permissions-policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=()' || { echo "Permissions-Policy missing"; exit 1; }
+                  [ "$(echo "$headers" | grep -ci '^content-security-policy:')" = "1" ] || { echo "duplicate CSP"; exit 1; }
+                  asset=$(curl -fsS http://127.0.0.1:8080/motorista/ | grep -oE '/motorista/main\.[a-f0-9]+\.(js|css)' | head -1)
+                  [ -n "$asset" ] || { echo "asset not found in index"; exit 1; }
+                  asset_headers=$(curl -sSI "http://127.0.0.1:8080$asset")
+                  echo "$asset_headers" | grep -qi '^cache-control: public, max-age=31536000, immutable' || { echo "immutable cache missing on $asset"; echo "$asset_headers"; exit 1; }
+                  docker logs motorista-ci | tail -20
+                  docker rm -f motorista-ci

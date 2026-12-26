@@ -303,6 +303,8 @@ export class NavigatorAdapter {
             response = await this.fetchImpl(req.url, {
                 method: req.method,
                 mode: req.mode ?? 'cors',
+                // N1: nunca envia cookies same-origin (nem os do console); só Bearer ndm_.
+                credentials: 'omit',
                 signal: abort.signal,
                 headers: new Headers({ Accept: 'application/json', ...(req.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...req.headers }),
                 ...(req.body === undefined ? {} : { body: req.body }),
@@ -394,7 +396,7 @@ export class NavigatorAdapter {
         const abort = new AbortController();
         const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
         try {
-            const response = await this.fetchImpl(this.url('config'), { method: 'GET', signal: abort.signal, headers: new Headers({ Accept: 'application/json' }) });
+            const response = await this.fetchImpl(this.url('config'), { method: 'GET', credentials: 'omit', signal: abort.signal, headers: new Headers({ Accept: 'application/json' }) });
             if (response) this.noteAnswer();
         } catch {
             this.failures += 1;

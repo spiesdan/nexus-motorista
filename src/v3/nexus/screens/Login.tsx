@@ -3,6 +3,7 @@ import { useNexus } from '../session';
 import { friendlyError } from '../errors';
 import { agplLink, controllerLabel } from '../legal';
 import { Banner, BrandMark, Button, Card, ExternalLink, TextField } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { LegalFooter } from '../components/LegalFooter';
 
 function BrandHeader() {
@@ -75,7 +76,7 @@ export function LoginScreen({ initialView = 'welcome' }: { initialView?: 'welcom
                 <div className="nx-auth-inner">
                     <div className="nx-row-between">
                         <button type="button" className="nx-icon-btn" onClick={() => setView('welcome')} aria-label="Voltar para a tela inicial" data-testid="auth-back">
-                            <span aria-hidden="true">←</span>
+                            <Icon name="back" size={22} />
                         </button>
                         <BrandHeader />
                         <span className="nx-icon-spacer" />

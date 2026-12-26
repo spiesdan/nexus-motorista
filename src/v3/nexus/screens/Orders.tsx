@@ -14,6 +14,7 @@ import { MOTIVOS_DEVOLUCAO, motivoValido } from '../devolucaoMotivos';
 import { latLngOfPlace, navigationUrl, type LatLng } from '../geo';
 import { capturePhotoFromInput, useAsyncData } from '../hooks';
 import { Banner, Button, Card, Dialog, EmptyState, ScreenHeader, Spinner, StatusPill, TextField } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { nexusApi } from '../api';
 
 export interface OrdersScreenProps {
@@ -54,7 +55,7 @@ export function OrdersScreen({ orders, loading, error, refresh, onOpenOrder, has
                 subtitle="Pedidos das suas cargas"
                 action={
                     <button type="button" className="nx-icon-btn" onClick={refresh} aria-label="Atualizar entregas" data-testid="orders-refresh">
-                        <span aria-hidden="true">↻</span>
+                        <Icon name="refresh" size={20} />
                     </button>
                 }
             />

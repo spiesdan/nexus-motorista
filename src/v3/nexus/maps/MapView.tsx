@@ -78,6 +78,7 @@ export function MapView({ markers, route = [], height = 220, testId = 'map-view'
         if (effective !== 'leaflet') return undefined;
         let alive = true;
         let map: any;
+        let observer: ResizeObserver | null = null;
         const container = containerRef.current;
         if (!container) return undefined;
         container.innerHTML = '';
@@ -88,7 +89,7 @@ export function MapView({ markers, route = [], height = 220, testId = 'map-view'
             .then((module) => {
                 if (!alive || !containerRef.current) return;
                 const L = (module as any).default ?? module;
-                map = L.map(container, { zoomControl: false, attributionControl: true, keyboard: true });
+                map = L.map(container, { zoomControl: false, attributionControl: true, keyboard: true, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false });
                 map.attributionControl?.setPrefix?.(false);
                 if (tileUrl) {
                     const layer = L.tileLayer(tileUrl, { maxZoom: 19, attribution: attributionFor(tileUrl), className: dark && !tiles.dark ? 'nx-map-tiles-invert' : '' });
@@ -117,13 +118,20 @@ export function MapView({ markers, route = [], height = 220, testId = 'map-view'
                 if (points.length > 1) {
                     map.fitBounds(
                         points.map((p) => [p.latitude, p.longitude]),
-                        { padding: [28, 28], maxZoom: 15 }
+                        { padding: [28, 28], maxZoom: 15, animate: false }
                     );
                 } else {
                     map.setView([first.latitude, first.longitude], 14);
                 }
                 if (typeof ResizeObserver !== 'undefined') {
-                    const observer = new ResizeObserver(() => map?.invalidateSize?.());
+                    observer = new ResizeObserver(() => {
+                        if (!alive) return;
+                        try {
+                            map?.invalidateSize?.();
+                        } catch {
+                            /* mapa já desmontado */
+                        }
+                    });
                     observer.observe(container);
                 }
             })
@@ -133,6 +141,12 @@ export function MapView({ markers, route = [], height = 220, testId = 'map-view'
         return () => {
             alive = false;
             try {
+                observer?.disconnect();
+            } catch {
+                /* ignore */
+            }
+            try {
+                map?.stop?.();
                 map?.remove?.();
             } catch {
                 /* ignore */
@@ -143,13 +157,11 @@ export function MapView({ markers, route = [], height = 220, testId = 'map-view'
     const showNotice = effective === 'leaflet' || googleFailed;
     const hasTiles = Boolean(dark ? config.maps.fallback_tiles.dark || config.maps.fallback_tiles.light : config.maps.fallback_tiles.light);
     return (
-        <div className="nx-map-wrap" data-testid={testId}>
+        <div className="nx-map-wrap" data-testid={testId} role="group" aria-label={ariaLabel}>
             <div
                 className="nx-map-canvas"
                 ref={containerRef}
                 style={{ height }}
-                role="img"
-                aria-label={ariaLabel}
                 data-provider={effective}
                 data-testid="map-canvas"
             />

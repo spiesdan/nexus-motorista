@@ -120,7 +120,8 @@ describe('branding runtime', () => {
     it('gera variáveis CSS com contraste do texto sobre a primária', () => {
         expect(onColorFor('#0B1017')).toBe('#FFFFFF');
         expect(onColorFor('#F7F8FA')).toBe('#0B1017');
-        expect(brandCssVars({ branding: { name: 'X', primary: '#0FA36B' } })).toEqual({ '--nx-primary': '#0FA36B', '--nx-on-primary': '#FFFFFF' });
+        expect(onColorFor('#0FA36B')).toBe('#0B1017');
+        expect(brandCssVars({ branding: { name: 'X', primary: '#0FA36B' } })).toEqual({ '--nx-primary': '#0FA36B', '--nx-on-primary': '#0B1017' });
         expect(brandCssVars({ branding: { name: 'X', primary: null } })).toEqual({});
     });
 });

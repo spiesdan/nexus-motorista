@@ -23,8 +23,17 @@ function luminance(hex: string): number {
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
 }
 
+function contrast(a: number, b: number): number {
+    const lighter = Math.max(a, b);
+    const darker = Math.min(a, b);
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
 export function onColorFor(hex: string): string {
-    return luminance(hex) > 0.45 ? '#0B1017' : '#FFFFFF';
+    const bg = luminance(hex);
+    const white = contrast(1, bg);
+    const ink = contrast(luminance('#0B1017'), bg);
+    return ink >= white ? '#0B1017' : '#FFFFFF';
 }
 
 /** Variáveis CSS da marca runtime (cores primárias; troca dinâmica completa fica N3). */

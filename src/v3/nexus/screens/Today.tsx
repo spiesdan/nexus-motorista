@@ -4,6 +4,7 @@ import { friendlyError } from '../errors';
 import { formatDateShort, manifestStatusLabel, type ManifestDetail, type OrderProjection } from '../api';
 import { formatDistance, formatDuration, latLngOfPlace, isManifestEmRota, type LatLng, type RouteGeometry } from '../geo';
 import { Banner, Button, Card, EmptyState, ScreenHeader, Spinner, StatusPill } from '../components/ui';
+import { Icon } from '../components/Icon';
 import { MapView } from '../maps/MapView';
 import type { MapMarkerData } from '../maps/googleMapSurface';
 
@@ -78,7 +79,7 @@ export function TodayScreen({
         <div data-testid="today-screen">
             <ScreenHeader title="Meu turno" subtitle={`${organization?.nome ?? ''}${driver?.nome ? ` · ${driver.nome}` : ''}`} action={
                 <button type="button" className="nx-icon-btn" onClick={refresh} aria-label="Atualizar dados" data-testid="today-refresh">
-                    <span aria-hidden="true">↻</span>
+                    <Icon name="refresh" size={20} />
                 </button>
             } />
             <div className="nx-scroll nx-stack">
@@ -135,7 +136,7 @@ export function TodayScreen({
                                 {formatDuration(manifest.total_duration_s) ? <span>Tempo estimado: {formatDuration(manifest.total_duration_s)}</span> : null}
                             </div>
                             {total > 0 ? (
-                                <div className="nx-progress" aria-label={`${completed} de ${total} paradas concluídas`}>
+                                <div className="nx-progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed} aria-label={`${completed} de ${total} paradas concluídas`}>
                                     <div className="nx-progress-head">
                                         <span>
                                             {completed} de {total} paradas concluídas

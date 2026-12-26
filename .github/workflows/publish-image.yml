@@ -36,10 +36,10 @@ jobs:
                   context: .
                   push: true
                   platforms: linux/amd64
-                  tags: ghcr.io/spiesdan/nexus-motorista:${{ github.ref_name }}
+                  tags: ghcr.io/spiesdan/nexus-motorista:${{ github.ref_type == 'tag' && github.ref_name || format('sha-{0}', github.sha) }}
                   labels: |
                       org.opencontainers.image.source=https://github.com/spiesdan/nexus-motorista
-                      org.opencontainers.image.version=${{ github.ref_name }}
+                      org.opencontainers.image.version=${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
                       org.opencontainers.image.revision=${{ github.sha }}
                       org.opencontainers.image.licenses=AGPL-3.0-or-later
                   build-args: |
