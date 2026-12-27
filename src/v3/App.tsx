@@ -281,7 +281,7 @@ export function V3App({
     onToggleOnline,
     breakSupported,
     isConnected,
-    host = 'https://api.fleetbase.io',
+    host = '',
     platformToken,
     userToken,
     onUnauthorized,
@@ -424,7 +424,7 @@ export function V3App({
                                             {/* Links into the app and signing back in (design AM). */}
                                             <SessionHost isAuthenticated={isAuthenticated && !linkWaiting && onboardingComplete} driverId={driverId} />
                                             {/* Update required (design AK): over everything once it is needed. */}
-                                            <UpdateHost host={host} organizationId={isAuthenticated ? organizationId : undefined} organizationName={organizationName} onSignOut={isAuthenticated ? onSignOut : undefined} />
+                                            {host ? <UpdateHost host={host} organizationId={isAuthenticated ? organizationId : undefined} organizationName={organizationName} onSignOut={isAuthenticated ? onSignOut : undefined} /> : null}
                                             </LocationProvider>
                                         </BreakDuty>
                                     </QueueBoundSync>

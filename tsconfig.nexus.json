@@ -1,0 +1,19 @@
+{
+    "extends": "./tsconfig.v3.json",
+    "include": [
+        "src/v3/nexus/**/*.ts",
+        "src/v3/nexus/**/*.tsx",
+        "src/v3/config/runtime.ts",
+        "src/v3/session/nexusSession.ts",
+        "src/v3/api/NavigatorAdapter.ts",
+        "src/v3/api/queue.ts",
+        "src/v3/api/describeMutation.ts",
+        "src/v3/api/storage.ts"
+    ],
+    "compilerOptions": {
+        "lib": [
+            "es2020",
+            "dom"
+        ]
+    }
+}

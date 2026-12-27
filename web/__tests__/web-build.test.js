@@ -8,7 +8,7 @@ const { transformSync } = require('@babel/core');
 const SECRET = 'do-not-publish-this-key';
 
 function loadConfig() {
-    process.env.FLEETBASE_KEY = SECRET;
+    process.env.SERVIDOR_KEY = SECRET;
     process.env.TRANSISTORSOFT_LICENSE_KEY = SECRET;
     process.env.GOOGLE_MAPS_API_KEY = SECRET;
     // Set, not deleted: the config loads .env, which only fills in what is missing.
@@ -24,7 +24,7 @@ describe('webpack config', () => {
         const define = config.plugins.find((plugin) => plugin.definitions?.__WEB_CONFIG__);
         const bundled = define.definitions.__WEB_CONFIG__;
         expect(bundled).not.toContain(SECRET);
-        expect(JSON.parse(bundled).FLEETBASE_KEY).toBe('web');
+        expect(JSON.parse(bundled).SERVIDOR_KEY).toBe('web');
     });
 
     it('points every aliased package at a file that exists', () => {

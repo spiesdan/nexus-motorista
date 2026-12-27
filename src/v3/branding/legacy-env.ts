@@ -7,9 +7,9 @@ import type { BrandingConfig } from './schema';
  * builds configured that way keep their look. The brand file overrides them.
  */
 export const LEGACY_BRANDING_ENV_KEYS = [
-    'NAVIGATOR_BRAND',
+    'MOTORISTA_BRAND',
     'APP_THEME',
-    'NAVIGATOR_BRAND_PRIMARY',
+    'MOTORISTA_BRAND_PRIMARY',
     'CUSTOM_COLORS',
     'CUSTOM_COLORS_LIGHT',
     'CUSTOM_COLORS_DARK',
@@ -34,8 +34,8 @@ function tokens(value: unknown): Record<string, string> | undefined {
  * Maps the legacy env to a branding source.
  *
  * Mirrors what theme/themes.ts did with these keys before the brand file: the
- * preset comes from NAVIGATOR_BRAND, else the v2 APP_THEME; a raw
- * NAVIGATOR_BRAND_PRIMARY replaces the primary *and* the sunlight primary and
+ * preset comes from MOTORISTA_BRAND, else the v2 APP_THEME; a raw
+ * MOTORISTA_BRAND_PRIMARY replaces the primary *and* the sunlight primary and
  * keeps the preset's deep and on-primary colours; CUSTOM_COLORS* override
  * tokens shared, per mode (light/sunlight or dark/night), then per scheme.
  */
@@ -43,13 +43,13 @@ export function brandingFromLegacyEnv(read: ReadEnv): BrandingConfig {
     const config: BrandingConfig = { schemaVersion: 1 };
     const colors: NonNullable<BrandingConfig['colors']> = {};
 
-    const presetName = present(read('NAVIGATOR_BRAND')) ? read('NAVIGATOR_BRAND') : read('APP_THEME');
+    const presetName = present(read('MOTORISTA_BRAND')) ? read('MOTORISTA_BRAND') : read('APP_THEME');
     const presetKey = present(presetName) ? presetName.trim().toLowerCase() : undefined;
     if (presetKey && brandPresets[presetKey]) colors.preset = presetKey;
 
-    const primary = read('NAVIGATOR_BRAND_PRIMARY');
+    const primary = read('MOTORISTA_BRAND_PRIMARY');
     if (present(primary) && /^#[0-9a-f]{6}$/i.test(primary)) {
-        const preset = brandPresets[colors.preset ?? 'fleetbase'];
+        const preset = brandPresets[colors.preset ?? 'standard'];
         colors.primary = primary;
         colors.sunlightPrimary = primary;
         colors.primaryDeep = preset.primaryDeep;

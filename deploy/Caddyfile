@@ -1,0 +1,39 @@
+# Servidor estático do app do motorista em /motorista/ (same-origin com o Nexus).
+# Cabeçalhos de segurança são a fonte única aqui; o proxy do Nexus só roteia.
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		# CSP estrita: sem unsafe-eval, sem script inline, connect-src só same-origin (BFF).
+		# style-src 'unsafe-inline' é necessário pelo runtime do Navigator/Tamagui, que
+		# injeta estilos dinâmicos no DOM; não há script inline nosso.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	redir /motorista /motorista/ 308
+
+	route /motorista/* {
+		# HTML (inclusive fallback SPA) e respostas dinâmicas: nunca cachear.
+		header Cache-Control "no-store"
+		# Assets com hash no nome: cache longo e imutável.
+		@hashed path_regexp hashed ^/motorista/(?:assets/|fonts/|images/)?[^/]+\.[0-9a-f]{8,}\.(?:js|css|woff2?|ttf|png|jpe?g|svg|webp)$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+		@missing not file
+		rewrite @missing /motorista/index.html
+		file_server
+	}
+
+	handle /api/* {
+		# O BFF vive no app Nexus (same-origin); este container só serve estáticos.
+		respond "Not Found" 404
+	}
+}

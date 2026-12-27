@@ -186,7 +186,9 @@ export class NavigatorAdapter extends BrowserAdapter {
     }
 
     private url(path: string) {
-        return `${this.host}/${this.namespace}/${path}`;
+        // Same-origin Nexus BFF: host '' -> /api/v1/expedicao-bff/<path>. Never an absolute external host.
+        const base = this.host ? this.host.replace(/\/+$/, '') : '';
+        return `${base}/${this.namespace}/${path.replace(/^\/+/, '')}`;
     }
 
     /**
@@ -249,7 +251,8 @@ export class NavigatorAdapter extends BrowserAdapter {
             (json) => json,
             (err: ApiError) => {
                 // The session is over: a 401, or a 403 that says the driver is no longer in the organisation.
-                if (err.status === 401 || (err.status === 403 && err.code === 'removed_from_organization')) {
+                if (err.status === 401 || err.status === 403) {
+                    this.queue.pause();
                     this.onUnauthorized?.(err.code);
                     throw err;
                 }
@@ -295,11 +298,14 @@ export class NavigatorAdapter extends BrowserAdapter {
         const isUpload = (req.body?.length ?? 0) > UPLOAD_BODY_CHARS;
         const timer = setTimeout(() => abort.abort(), isUpload ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
         try {
+            const sameOrigin = req.url.startsWith('/');
             response = await fetch(req.url, {
                 method: req.method,
-                mode: req.mode ?? 'cors',
+                mode: req.mode ?? (sameOrigin ? 'same-origin' : 'cors'),
+                credentials: 'omit',
+                cache: 'no-store',
                 signal: abort.signal,
-                headers: new Headers({ 'Content-Type': 'application/json', ...req.headers }),
+                headers: new Headers({ 'Content-Type': 'application/json', Accept: 'application/json', ...req.headers }),
                 ...(req.body === undefined ? {} : { body: req.body }),
             });
         } catch (err) {
@@ -321,9 +327,23 @@ export class NavigatorAdapter extends BrowserAdapter {
         const json = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            const message = extractError(json) ?? response.statusText ?? `Request failed with ${response.status}`;
-            const code = typeof (json as { code?: unknown })?.code === 'string' ? (json as { code: string }).code : undefined;
+            // Nexus canonical error envelope: { error: { code, message } }.
+            const errObj = (json as { error?: { code?: unknown; message?: unknown } })?.error;
+            const message = (typeof errObj?.message === 'string' && errObj.message) || extractError(json) || response.statusText || `Request failed with ${response.status}`;
+            const code = typeof errObj?.code === 'string' ? errObj.code : typeof (json as { code?: unknown })?.code === 'string' ? (json as { code: string }).code : undefined;
+            if (response.status === 401 || response.status === 403) {
+                this.queue.pause();
+                this.onUnauthorized?.(code);
+            }
             throw new ApiError(message, response.status, false, code, json);
+        }
+
+        // Nexus canonical success envelope: { data, meta? }. Unwrap for the SDK/hooks.
+        if (json && typeof json === 'object' && !Array.isArray(json) && 'data' in (json as Record<string, unknown>)) {
+            const meta = (json as { meta?: unknown }).meta;
+            const data = (json as { data: unknown }).data;
+            if (meta && data && typeof data === 'object' && !Array.isArray(data)) return { ...(data as Record<string, unknown>), meta };
+            return data;
         }
 
         return json;
@@ -411,7 +431,7 @@ export class NavigatorAdapter extends BrowserAdapter {
         const abort = new AbortController();
         const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
         try {
-            await fetch(`${this.host}/${this.namespace}/`, { method: 'GET', signal: abort.signal, headers: new Headers({ Accept: 'application/json' }) });
+            await fetch(`${this.host ? this.host.replace(/\/+$/, '') : ''}/${this.namespace}/session`, { method: 'GET', signal: abort.signal, credentials: 'omit', cache: 'no-store', headers: new Headers({ Accept: 'application/json', ...this.authHeader() }) });
             this.noteAnswer();
         } catch {
             this.failures += 1;

@@ -1,50 +1,87 @@
-# Web build
+# Build web do app do motorista (Nexus)
 
-The v3 app also runs in a browser, from the same screens, theme and data layer as the native apps. It is a phone-shaped app: below 480px wide it fills the screen, and on a wider screen it stays a centred 480px column.
+Este fork entrega o app web em `/motorista/` (same-origin com o Nexus), falando
+somente com `/api/v1/expedicao-bff/**`. Sem árvore nativa, sem OTP/SMS, sem
+signup/join, sem chamada direta à zona/Fleetbase.
+
+## Comandos
 
 ```bash
-yarn web         # dev server on http://localhost:8080 (WEB_PORT to change it)
-yarn web:build   # production build in dist/
+corepack enable && corepack prepare yarn@3.6.4 --activate
+yarn install --immutable
+yarn typecheck
+yarn lint
+yarn test --ci --runInBand src/v3/nexus src/v3/__tests__
+yarn web:build --env publicPath=/motorista/
+node scripts/check-secrets.mjs --dist
+node scripts/check-brand.mjs
+node scripts/check-licenses.mjs
 ```
 
-CI runs `yarn web:build` on every pull request. Serve `dist/` from any static host that falls back to `index.html`, because the app's routes are real URLs (`/Orders/OrderDetail?orderId=…`). The browser's back button, a reload and a shared link all work. Use HTTPS: browsers only allow location and camera on a secure origin (`localhost` is exempt).
+`yarn web:build` gera `dist/` com `publicPath=/motorista/`, sem source maps.
 
-## Setting up a deployment
+## Runtime config e white-label
 
-- **CORS:** the Fleetbase API must allow the site's origin, or every request fails in the browser.
-- **Secrets:** `webpack.config.js` has an allowlist (`PUBLIC_ENV`), and nothing else from `.env` reaches the bundle. `FLEETBASE_KEY` is never on it, because anyone can read a browser bundle. If your instance needs a key before sign-in, set `FLEETBASE_WEB_KEY` to one that is safe to publish; a driver's own token replaces it at sign-in.
-- **Map tiles:** the default is OpenStreetMap's public tile server, whose usage policy does not cover production traffic. Set `MAP_TILES_LIGHT` (and optionally `MAP_TILES_DARK`) to a provider you have terms with. Without a dark style, the light tiles are inverted.
+`GET /api/v1/expedicao-bff/config` é público, same-origin, sem segredo. O app lê
+e normaliza (`src/v3/config/runtime.ts`) apenas:
 
-`ENVFILE` picks another env file: `ENVFILE=.env.prod yarn web:build`. A client's `brand/` folder applies as it does on native, including `brand/fonts`.
+- `app { name, version?, commit?, source_url }`
+- `branding { name, logo_url?, primary? }`
+- `controller { name, cnpj?, dpo_email?, dpo_name?, contact_channel?, privacy_url?, terms_url?, support_url? }`
+- `maps { provider?, browser_key?, tiles_light?, tiles_dark? }`
+- `api_base` (sempre vazio = same-origin) e `fixture` (só vale em `__DEV__`)
 
-## How native packages are replaced
+Sem controlador configurado, o rodapé mostra "Controlador não configurado pela
+instalação" — nunca inventa controlador/DPO. Links só são renderizados se forem
+`http(s)`. A marca do tenant vira `setRuntimeBranding(...)` antes do primeiro
+render (tema/tokens do Navigator).
 
-App code imports the same module names on every platform. `resolve.alias` in `webpack.config.js` points packages with no browser build at the implementations in `web/`, and platform files (`*.web.tsx`) replace the two camera components:
+## Sessão e privacidade
 
-| Package | On the web |
+- `POST /api/v1/expedicao-bff/motorista/login` emite `ndm_` (TTL 12 h/teto 24 h no
+  servidor). O cliente valida o formato `ndm_<8hex>_<43 base64url>` e o teto de 24 h.
+- A credencial vive só em memória e `sessionStorage` (`nexus.motorista.credencial.v1`);
+  nunca `localStorage`, cookie, URL/query ou log. Recarregar a aba mantém a
+  sessão; fechar a aba limpa.
+- Logout: `POST /api/v1/expedicao-bff/motorista/logout` (best effort) + limpeza de
+  credencial, fila offline, caches de resposta, orderStore e manifestStore.
+- 401/403 no adapter pausam a fila (itens ficam pendentes, escopados ao mesmo
+  motorista) e levam ao login.
+- GPS e rastreamento não existem no PR-A; entram no PR-B só com carga em rota,
+  com app aberto (sem background).
+
+## Mapa de endpoints propostos (contrato do motorista — pendente do Backend)
+
+| Uso | Caminho |
 |---|---|
-| `react-native-maps` | Leaflet, with markers rendered as real React children |
-| `@gorhom/bottom-sheet` | A sheet with the same API, snap points and drag to dismiss |
-| `react-native-signature-canvas` | An HTML canvas |
-| `CameraCapture`, `QrCodeScanner` (`react-native-vision-camera`) | `getUserMedia`, with ZXing decoding QR and Code 128 |
-| `react-native-background-geolocation` | `navigator.geolocation`, posting fixes to the same tracking URL |
-| `react-native-permissions` | The Permissions API; a browser's "denied" is `blocked` |
-| `react-native-notifications` | The Notification API |
-| `react-native-background-fetch` | Reports itself as unavailable |
-| `react-native-device-info`, `react-native-i18n`, `react-native-config` | The browser's own values and the public config |
+| Config público | `GET /api/v1/expedicao-bff/config` |
+| Login | `POST /api/v1/expedicao-bff/motorista/login` |
+| Logout | `POST /api/v1/expedicao-bff/motorista/logout` |
+| Motorista/org | `GET /api/v1/expedicao-bff/motorista/me` |
 
-Reanimated, Gesture Handler, Screens, SVG, MMKV (on `localStorage`), Localize and BootSplash use their own web builds.
+Enquanto o contrato real não fecha, `src/v3/nexus/fixture.ts` responde estes
+mesmos caminhos atrás do mesmo fetch, **somente** quando `config.fixture === true`
+e `__DEV__` (produção força `fixture=false`); dados sintéticos.
 
-`web/babel-plugin-rn-props.js` turns the React Native props that do nothing in a browser into working ones: `accessibilityState` and `accessibilityValue` into ARIA attributes, and `start`/`end` into logical CSS offsets. `web/fonts.ts` registers the theme's fonts with `@font-face`.
+## Segurança do host estático
 
-## What a browser can't do
+`deploy/Caddyfile` aplica:
 
-- **Tracking stops when the tab closes or is suspended.** Location is only sent while the page is running, so the native apps remain the way to track a driver through a shift.
-- **No remote push.** There is no device token for the push service, and the socket keeps the app live only while it is open. Local notifications work once permission is granted.
-- **Scanning needs a camera and permission.** There is no manual entry on the proof screen yet, so a driver who can't use the camera can't complete a scan step. Photos can also be chosen from the device.
-- **Native navigation apps may not open.** Hand-off falls back to the web version of the map.
-- **"Open settings" can't open the browser's settings.** A blocked permission has to be changed from the site controls in the address bar.
+- `Content-Security-Policy` com `default-src 'self'`, `script-src 'self'`,
+  `connect-src 'self'`, `img-src 'self' data: blob:`, `frame-ancestors 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`;
+  `style-src 'self' 'unsafe-inline'` é necessário pelo runtime do Navigator/Tamagui
+  (estilos dinâmicos no DOM) — sem `unsafe-eval`.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=()`,
+  `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`.
+- Sem `Access-Control-Allow-Origin: *`. Cache `no-store` em HTML/fallback SPA;
+  `immutable` apenas em assets com hash de 8+ hex no nome.
 
-## Adding a dependency
+## Não medido / limites do PR-A
 
-A package that needs native code breaks this build, and CI will say so. Add an implementation to `web/`, alias it in `webpack.config.js`, and add it to the table above. Packages published as untranspiled source must also match `SOURCE_PACKAGES` in the config.
+- Jornadas N1 completas ficam para o PR-B; o shell autenticado do PR-A é mínimo.
+- Sem iPhone físico/Safari real; capturas em Chromium/WebKit headless.
+- Sem staging integrado: a evidência usa servidor local com BFF sintético same-origin.
+- Testes upstream fora do recorte focado (`src/v3/nexus` e `src/v3/__tests__`)
+  não foram reexecutados após a poda da árvore v2.

@@ -5,7 +5,7 @@
  * that instance's access key and where its live updates are served. The Console
  * hands all of it over as one link, shown as a QR code or sent as a URL:
  *
- *     flbnavigator://configure?host=…&key=…&socketcluster_host=…&socketcluster_port=…&socketcluster_secure=…
+ *     nexusmotorista://configure?host=…&key=…&socketcluster_host=…&socketcluster_port=…&socketcluster_secure=…
  *
  * The same link is accepted three ways (scanned, opened, pasted), and every
  * field stays editable by hand for the operator whose link is wrong.
@@ -79,7 +79,7 @@ function truthy(value: unknown, fallback: boolean): boolean {
 }
 
 function fromFields(fields: Record<string, unknown>): InstanceLink | null {
-    const rawHost = fields.host ?? fields.fleetbase_host ?? fields.FLEETBASE_HOST;
+    const rawHost = fields.host ?? fields.servidor_host ?? fields.SERVIDOR_HOST;
     const normalized = typeof rawHost === 'string' ? normalizeHost(rawHost) : null;
     if (!normalized) return null;
 
@@ -89,7 +89,7 @@ function fromFields(fields: Record<string, unknown>): InstanceLink | null {
 
     return {
         host: normalized.host,
-        key: text(fields.key ?? fields.token ?? fields.FLEETBASE_KEY),
+        key: text(fields.key ?? fields.token ?? fields.SERVIDOR_KEY),
         socketHost: socketHost ?? normalized.hostname,
         socketPort: socketPort ?? '8000',
         socketSecure: truthy(fields.socketcluster_secure ?? fields.socket_secure ?? fields.SOCKETCLUSTER_SECURE, normalized.secure),
@@ -127,7 +127,7 @@ export function parseInstanceLink(input: unknown): InstanceLink | null {
 }
 
 /** The link as the Console writes it; used to show and re-share what the app is connected to. */
-export function buildInstanceLink(link: InstanceLink, scheme = 'flbnavigator'): string {
+export function buildInstanceLink(link: InstanceLink, scheme = 'nexusmotorista'): string {
     const pairs: [string, string | undefined][] = [
         ['host', link.host],
         ['key', link.key],

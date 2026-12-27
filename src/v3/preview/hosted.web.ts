@@ -3,7 +3,7 @@
  * brand preview and its store screenshots. It is off unless the bundle was built with
  * NAVIGATOR_PREVIEW=true (webpack.config.js).
  *
- * Before the bundle loads, the host page may set `window.__NAVIGATOR_PREVIEW__` to:
+ * Before the bundle loads, the host page may set `window.__MOTORISTA_PREVIEW__` to:
  *
  *   {
  *     branding: { ...a brand file's contents },   // layered over navigator.brand.ts
@@ -18,7 +18,7 @@ import type { HostedPreview } from './hosted';
 
 export type { HostedPreview } from './hosted';
 
-declare const __NAVIGATOR_PREVIEW__: boolean;
+declare const __MOTORISTA_PREVIEW__: boolean;
 
 const isUrl = (value: unknown): value is string => typeof value === 'string' && /^(https?:\/\/|\/)/.test(value);
 
@@ -32,6 +32,6 @@ export function readHostedPreview(raw: unknown): HostedPreview {
     };
 }
 
-export const hostedPreview: HostedPreview | null = __NAVIGATOR_PREVIEW__
-    ? readHostedPreview((window as unknown as { __NAVIGATOR_PREVIEW__?: unknown }).__NAVIGATOR_PREVIEW__)
+export const hostedPreview: HostedPreview | null = __MOTORISTA_PREVIEW__
+    ? readHostedPreview((window as unknown as { __MOTORISTA_PREVIEW__?: unknown }).__MOTORISTA_PREVIEW__)
     : null;

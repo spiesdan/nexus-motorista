@@ -21,35 +21,17 @@ const shim = (name) => root('web', name);
  */
 const PUBLIC_ENV = [
     'APP_NAME',
-    'APP_IDENTIFIER',
-    'APP_LINK_PREFIX',
     'APP_THEME',
-    'AVAILABLE_LOCALES',
-    'CUSTOM_COLORS',
-    'CUSTOM_COLORS_DARK',
-    'CUSTOM_COLORS_LIGHT',
-    'CUSTOM_COLORS_NIGHT',
-    'CUSTOM_COLORS_SUNLIGHT',
-    'DEFAULT_COORDINATES',
     'DEFAULT_LOCALE',
-    'FLEETBASE_HOST',
-    'FLEETBASE_PLATFORM_TOKEN',
-    'MAP_TILES_DARK',
-    'MAP_TILES_LIGHT',
-    'NAVIGATOR_BRAND',
-    'NAVIGATOR_BRAND_PRIMARY',
-    'SOCKETCLUSTER_HOST',
-    'SOCKETCLUSTER_PATH',
-    'SOCKETCLUSTER_PORT',
-    'SOCKETCLUSTER_SECURE',
+    'AVAILABLE_LOCALES',
+    'MOTORISTA_BRAND',
+    'MOTORISTA_BRAND_PRIMARY',
 ];
 
 function publicConfig() {
     const config = Object.fromEntries(PUBLIC_ENV.filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]]));
     // The web build has one tree, whatever .env selects for the native apps.
-    config.NAVIGATOR_V3 = 'true';
-    // The SDK refuses an empty key. A driver's token replaces this at sign-in.
-    config.FLEETBASE_KEY = process.env.FLEETBASE_WEB_KEY || process.env.FLEETBASE_PLATFORM_TOKEN || 'web';
+    config.MOTORISTA_V3 = 'true';
     return config;
 }
 
@@ -74,14 +56,15 @@ module.exports = (env = {}, argv = {}) => {
     return {
         target: 'web',
         mode: production ? 'production' : 'development',
-        devtool: production ? 'source-map' : 'eval-cheap-module-source-map',
+        // Sem source maps em produção (podem expor código-fonte e tokens de dev).
+        devtool: production ? false : 'eval-cheap-module-source-map',
         entry: root('index.web.tsx'),
         output: {
             path: root('dist'),
             filename: production ? '[name].[contenthash].js' : '[name].js',
             // The hosted preview is served under a share link's path (/p/<token>/), so its files load
             // relative to the page's <base>.
-            publicPath: env.publicPath || (process.env.NAVIGATOR_PREVIEW === 'true' ? '' : '/'),
+            publicPath: env.publicPath || '/motorista/',
             clean: true,
         },
         // Warn at a size that would hurt a driver on a mobile connection, not webpack's 244KB.
@@ -91,7 +74,7 @@ module.exports = (env = {}, argv = {}) => {
                 { test: /\.m?js$/, resolve: { fullySpecified: false } },
                 {
                     test: /\.(js|jsx|ts|tsx)$/,
-                    include: [root('index.web.tsx'), root('App.web.tsx'), root('App.v3.tsx'), root('navigator.brand.ts'), root('navigator.config.ts'), root('navigator.extensions.ts'), root('tamagui.config.ts'), root('src'), root('web'), root('brand')],
+                    include: [root('index.web.tsx'), root('App.web.tsx'), root('navigator.brand.ts'), root('navigator.config.ts'), root('navigator.extensions.ts'), root('tamagui.config.ts'), root('src'), root('web'), root('brand')],
                     use: babel('module', [shim('babel-plugin-rn-props.js')]),
                 },
                 { test: /\.(js|jsx|ts|tsx)$/, include: SOURCE_PACKAGES, use: babel('unambiguous') },
@@ -131,10 +114,10 @@ module.exports = (env = {}, argv = {}) => {
                 __APP_VERSION__: JSON.stringify(require('./package.json').version),
                 // The hosted preview (src/v3/preview/hosted.web.ts): AppHelm's brand preview and store
                 // screenshots. On sample data, with no server; every other build leaves it out.
-                __NAVIGATOR_PREVIEW__: JSON.stringify(process.env.NAVIGATOR_PREVIEW === 'true'),
+                __MOTORISTA_PREVIEW__: JSON.stringify(process.env.MOTORISTA_PREVIEW === 'true'),
                 'process.env.TAMAGUI_TARGET': JSON.stringify('web'),
             }),
-            new HtmlWebpackPlugin({ template: root('web', 'index.html'), title: process.env.APP_NAME || 'Navigator', favicon: root('assets', 'icon.png') }),
+            new HtmlWebpackPlugin({ template: root('web', 'index.html'), title: process.env.APP_NAME || 'Motorista' }),
         ],
         devServer: {
             port: Number(process.env.WEB_PORT) || 8080,

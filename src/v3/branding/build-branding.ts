@@ -17,8 +17,9 @@ export const BRANDING_PREVIEW_KEY = 'v3.branding-preview';
 export function getBuildBrandingSources(): BrandingSource[] {
     const sources: BrandingSource[] = [
         { name: 'legacy-env', config: brandingFromLegacyEnv((key) => readEnv(key, undefined)) },
-        { name: 'navigator.brand.ts', config: buildBrand },
+        { name: 'motorista.brand.ts', config: buildBrand },
     ];
+    if (runtimeBranding) sources.push({ name: 'nexus-runtime', config: runtimeBranding, enforceContrast: true });
     if (typeof __DEV__ !== 'undefined' && __DEV__) {
         // Development only: try a look without rebuilding. Unreadable colours are
         // reverted rather than shipped, since nobody reviewed this source.
@@ -38,6 +39,18 @@ export function getBuildBrandingSources(): BrandingSource[] {
 }
 
 let cached: { branding: ResolvedBranding; issues: BrandingIssue[] } | null = null;
+
+/** Runtime white-label config (Nexus: GET /api/v1/expedicao-bff/config), applied before first resolve. Never secrets. */
+let runtimeBranding: unknown = null;
+
+export function setRuntimeBranding(config: unknown): void {
+    runtimeBranding = config ?? null;
+    cached = null;
+}
+
+export function hasRuntimeBranding(): boolean {
+    return runtimeBranding !== null;
+}
 
 /**
  * Resolved branding for this build. Read once: the theme, fonts and tokens are

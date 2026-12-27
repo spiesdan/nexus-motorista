@@ -33,7 +33,7 @@ export type ProbeFailure =
     | 'invalid-url'
     | 'insecure'
     | 'unreachable'
-    | 'not-fleetbase';
+    | 'not-compatible';
 
 export type ProbeResult = { ok: true; identity: HostIdentity } | { ok: false; reason: ProbeFailure };
 
@@ -109,7 +109,7 @@ export async function probeHost(
         return { ok: false, reason: 'unreachable' };
     }
 
-    if (!response.ok) return { ok: false, reason: 'not-fleetbase' };
+    if (!response.ok) return { ok: false, reason: 'not-compatible' };
 
     let body: unknown;
     try {
@@ -117,10 +117,10 @@ export async function probeHost(
     } catch {
         // Reachable, but answering with something that is not a Fleetbase API —
         // a captive portal or an unrelated site on that host.
-        return { ok: false, reason: 'not-fleetbase' };
+        return { ok: false, reason: 'not-compatible' };
     }
 
-    if (!looksLikeFleetbase(body)) return { ok: false, reason: 'not-fleetbase' };
+    if (!looksLikeFleetbase(body)) return { ok: false, reason: 'not-compatible' };
 
     const b = body as { fleetbase?: string; version?: string };
     return {
