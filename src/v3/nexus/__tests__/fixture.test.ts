@@ -4,7 +4,7 @@ describe('fixture determinística atrás do BFF', () => {
     const fetchImpl = createFixtureFetch(() => Date.parse('2026-12-27T12:00:00Z'));
 
     it('config pública sem segredo', async () => {
-        const r = await fetchImpl('/api/v1/expedicao-bff/config');
+        const r = await fetchImpl('/api/v1/expedicao-bff/motorista/config');
         expect(r.status).toBe(200);
         const body = await r.json();
         expect(body.data.fixture).toBe(true);
@@ -12,23 +12,23 @@ describe('fixture determinística atrás do BFF', () => {
     });
 
     it('login válido devolve ndm_ com expiração <= 24h; inválido 401 uniforme', async () => {
-        const ok = await fetchImpl('/api/v1/expedicao-bff/motorista/login', { method: 'POST', body: JSON.stringify({ email: 'motorista@exemplo.invalid', password: 'senha-sintetica' }) });
+        const ok = await fetchImpl('/api/v1/expedicao-bff/motorista/drivers/login', { method: 'POST', body: JSON.stringify({ email: 'motorista@exemplo.invalid', password: 'senha-sintetica' }) });
         const data = (await ok.json()).data;
         expect(data.token).toBe(FIXTURE_TOKEN);
         expect(Date.parse(data.expires_at) - Date.parse('2026-12-27T12:00:00Z')).toBeLessThanOrEqual(24 * 3600 * 1000);
 
-        const bad = await fetchImpl('/api/v1/expedicao-bff/motorista/login', { method: 'POST', body: JSON.stringify({ email: 'x@y.invalid', password: 'errada' }) });
+        const bad = await fetchImpl('/api/v1/expedicao-bff/motorista/drivers/login', { method: 'POST', body: JSON.stringify({ email: 'x@y.invalid', password: 'errada' }) });
         expect(bad.status).toBe(401);
         expect((await bad.json()).error.code).toBe('invalid_credentials');
     });
 
     it('me/logout exigem bearer ndm_ válido', async () => {
-        const noAuth = await fetchImpl('/api/v1/expedicao-bff/motorista/me');
+        const noAuth = await fetchImpl('/api/v1/expedicao-bff/motorista/drivers/me');
         expect(noAuth.status).toBe(401);
-        const me = await fetchImpl('/api/v1/expedicao-bff/motorista/me', { headers: { Authorization: `Bearer ${FIXTURE_TOKEN}` } });
+        const me = await fetchImpl('/api/v1/expedicao-bff/motorista/drivers/me', { headers: { Authorization: `Bearer ${FIXTURE_TOKEN}` } });
         expect(me.status).toBe(200);
         expect((await me.json()).data.role).toBe('motorista');
-        const out = await fetchImpl('/api/v1/expedicao-bff/motorista/logout', { method: 'POST', headers: { Authorization: `Bearer ${FIXTURE_TOKEN}` } });
+        const out = await fetchImpl('/api/v1/expedicao-bff/motorista/drivers/logout', { method: 'POST', headers: { Authorization: `Bearer ${FIXTURE_TOKEN}` } });
         expect(out.status).toBe(200);
     });
 });

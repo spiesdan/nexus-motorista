@@ -41,7 +41,8 @@ export function fixtureConfig(): NexusRuntimeConfig {
             privacy_url: 'https://exemplo.invalid/privacidade',
             terms_url: 'https://exemplo.invalid/termos',
         },
-        maps: { provider: 'osm' },
+        maps: { provider: 'fallback', tiles_light: null, tiles_dark: null },
+        aviso: { versao: 'fixture-n1', hash: '0'.repeat(64), retencao: { posicao_dias: 90, credencial_dias: 30, ip_dias: 90, idempotencia_dias: 7 } },
         api_base: '',
         fixture: true,
     };
@@ -74,7 +75,7 @@ export function createFixtureFetch(now: () => number = Date.now): typeof fetch {
                 const expires = new Date(now() + 12 * 60 * 60 * 1000).toISOString();
                 return jsonResponse({
                     data: { token: FIXTURE_TOKEN, token_type: 'Bearer', expires_at: expires, driver: FIXTURE_DRIVER, organization: FIXTURE_ORG },
-                });
+                }, 201);
             }
             return jsonResponse({ error: { code: 'invalid_credentials', message: 'E-mail ou senha inválidos.' } }, 401);
         }

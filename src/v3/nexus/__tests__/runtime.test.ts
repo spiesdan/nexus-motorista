@@ -32,6 +32,25 @@ describe('runtime config do motorista', () => {
         expect((cfg as unknown as Record<string, unknown>).token).toBeUndefined();
     });
 
+    it('aceita o config real do BFF (source, fallback_tiles e aviso)', () => {
+        const cfg = parseRuntimeConfig({
+            data: {
+                branding: { name: 'Nexus Staging', logo_url: null, primary: '#2563eb' },
+                controller: { name: 'Controlador Sintético', privacy_url: 'https://x.invalid/privacidade', terms_url: 'https://x.invalid/termos', dpo_email: 'dpo@x.invalid' },
+                maps: { provider: 'fallback', fallback_tiles: { light: 'https://tiles.invalid/light.png', dark: null } },
+                aviso: { versao: 'lgpd-n1-2026-12-26', hash: 'a'.repeat(64), retencao: { posicao_dias: 90 } },
+                source: { url: 'https://github.com/spiesdan/nexus-motorista', version: '0.2.0', commit: 'abc123' },
+                api_base: '',
+            },
+        });
+        expect(cfg.app.version).toBe('0.2.0');
+        expect(cfg.app.commit).toBe('abc123');
+        expect(cfg.maps?.tiles_light).toBe('https://tiles.invalid/light.png');
+        expect(cfg.aviso?.versao).toBe('lgpd-n1-2026-12-26');
+        expect(cfg.aviso?.hash).toBe('a'.repeat(64));
+        expect(cfg.fixture).toBe(false);
+    });
+
     it('payload inválido cai no default neutro sem controlador', () => {
         expect(parseRuntimeConfig(null)).toEqual(DEFAULT_RUNTIME_CONFIG);
     });

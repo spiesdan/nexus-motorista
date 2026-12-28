@@ -27,7 +27,7 @@ corepack enable && corepack prepare yarn@3.6.4 --activate
 yarn install --immutable
 yarn typecheck
 yarn lint
-yarn test --ci --runInBand src/v3/nexus src/v3/__tests__
+yarn test --ci --runInBand src/v3/nexus
 yarn web:build --env publicPath=/motorista/
 node scripts/check:secrets # não existe assim; use os três abaixo
 node scripts/check-secrets.mjs

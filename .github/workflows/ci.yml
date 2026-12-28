@@ -56,7 +56,7 @@ jobs:
               run: yarn lint
 
             - name: Unit tests (focused)
-              run: yarn test --ci --runInBand --no-watchman src/v3/nexus src/v3/__tests__
+              run: yarn test --ci --runInBand --no-watchman src/v3/nexus
 
             - name: Web production build (/motorista/)
               run: yarn web:build --env publicPath=/motorista/

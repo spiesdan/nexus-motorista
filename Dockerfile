@@ -5,6 +5,7 @@ WORKDIR /src
 RUN corepack enable && corepack prepare yarn@3.6.4 --activate
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY scripts ./scripts
+COPY .yarn ./.yarn
 RUN yarn install --immutable
 COPY . .
 RUN yarn web:build --env publicPath=/motorista/ && node scripts/check-secrets.mjs --dist && node scripts/check-brand.mjs

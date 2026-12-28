@@ -44,6 +44,11 @@ export interface NexusRuntimeConfig {
         tiles_light?: string | null;
         tiles_dark?: string | null;
     };
+    aviso?: {
+        versao: string;
+        hash: string;
+        retencao?: Record<string, number>;
+    } | null;
     /** Vazio = same-origin. O BFF é o único destino de rede do app. */
     api_base?: string;
     /** Somente em desenvolvimento/local: habilita a fixture determinística atrás do adapter. */
@@ -83,16 +88,27 @@ export function parseRuntimeConfig(payload: unknown): NexusRuntimeConfig {
     const branding = (root.branding ?? {}) as Record<string, unknown>;
     const controller = (root.controller ?? {}) as Record<string, unknown>;
     const app = (root.app ?? {}) as Record<string, unknown>;
+    const source = (root.source ?? {}) as Record<string, unknown>;
     const maps = (root.maps ?? {}) as Record<string, unknown>;
+    const fallbackTiles = (maps.fallback_tiles ?? {}) as Record<string, unknown>;
+    const avisoRaw = (root.aviso ?? null) as Record<string, unknown> | null;
 
     const name = text(branding.name) || text(app.name) || DEFAULT_RUNTIME_CONFIG.branding.name;
+    const sourceUrl = safeUrl(source.url) ?? safeUrl(app.source_url) ?? NEXUS_SOURCE_URL;
+    const version = text(source.version) || text(app.version) || undefined;
+    const commit = text(source.commit) || text(app.commit) || undefined;
+    const avisoVersao = avisoRaw ? text(avisoRaw.versao) : '';
+    const avisoHash = avisoRaw ? text(avisoRaw.hash) : '';
+    const aviso = avisoVersao && /^[0-9a-f]{64}$/i.test(avisoHash)
+        ? { versao: avisoVersao, hash: avisoHash.toLowerCase(), ...(avisoRaw && typeof avisoRaw.retencao === 'object' && avisoRaw.retencao ? { retencao: avisoRaw.retencao as Record<string, number> } : {}) }
+        : null;
 
     return {
         app: {
             name: text(app.name) || name,
-            version: text(app.version) || undefined,
-            commit: text(app.commit) || undefined,
-            source_url: safeUrl(app.source_url) ?? NEXUS_SOURCE_URL,
+            version,
+            commit,
+            source_url: sourceUrl,
         },
         branding: {
             name,
@@ -112,9 +128,10 @@ export function parseRuntimeConfig(payload: unknown): NexusRuntimeConfig {
         maps: {
             provider: maps.provider === 'google' ? 'google' : 'osm',
             browser_key: text(maps.browser_key) || null,
-            tiles_light: safeUrl(maps.tiles_light),
-            tiles_dark: safeUrl(maps.tiles_dark),
+            tiles_light: safeUrl(maps.tiles_light) ?? safeUrl(fallbackTiles.light),
+            tiles_dark: safeUrl(maps.tiles_dark) ?? safeUrl(fallbackTiles.dark),
         },
+        aviso,
         api_base: '',
         fixture: root.fixture === true,
     };
