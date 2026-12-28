@@ -89,7 +89,7 @@ describe('probeHost', () => {
     it('rejects a host that answers with something that is not Fleetbase', async () => {
         // A captive portal, or an unrelated site on that domain.
         const result = await probeHost('https://example.com', ok({ hello: 'world' }) as never);
-        expect(result).toEqual({ ok: false, reason: 'not-fleetbase' });
+        expect(result).toEqual({ ok: false, reason: 'not-compatible' });
     });
 
     it('rejects a non-JSON response', async () => {
@@ -99,12 +99,12 @@ describe('probeHost', () => {
                 throw new Error('not json');
             },
         } as never);
-        expect(await probeHost('https://example.com', fetchImpl as never)).toEqual({ ok: false, reason: 'not-fleetbase' });
+        expect(await probeHost('https://example.com', fetchImpl as never)).toEqual({ ok: false, reason: 'not-compatible' });
     });
 
     it('rejects an http error status', async () => {
         const fetchImpl = jest.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({}) } as never);
-        expect(await probeHost('https://example.com', fetchImpl as never)).toEqual({ ok: false, reason: 'not-fleetbase' });
+        expect(await probeHost('https://example.com', fetchImpl as never)).toEqual({ ok: false, reason: 'not-compatible' });
     });
 
     it('rejects malformed input before touching the network', async () => {

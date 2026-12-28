@@ -29,7 +29,7 @@ describe('a brand file', () => {
 
     it('wins over the legacy env', () => {
         jest.resetModules();
-        jest.doMock('react-native-config', () => ({ NAVIGATOR_BRAND: 'red' }));
+        jest.doMock('react-native-config', () => ({ MOTORISTA_BRAND: 'red' }));
         const themes = withBrand({ colors: { preset: 'indigo' } }, () => require('../../theme/themes').themes);
         expect(themes.dark.primary).toBe('#6366F1');
         // Back to jest.setup.js's empty env (dontMock would load the native module).

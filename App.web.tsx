@@ -1,5 +1,8 @@
 /**
- * The web build is v3 only. The v2 tree was never designed for the browser, and
- * its screens are not worth bundling: NAVIGATOR_V3 selects between native trees.
+ * Entrada web do app do motorista (Nexus, same-origin /motorista/).
+ *
+ * PR-A: shell mínimo Nexus sobre a base limpa Navigator v3.0.10. O host importa
+ * só `index.web.tsx`, que carrega o config público, aplica white-label e monta
+ * `NexusApp`.
  */
-export { default } from './App.v3';
+export { NexusApp as default } from './src/v3/nexus/NexusApp';

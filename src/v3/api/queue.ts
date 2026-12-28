@@ -110,6 +110,8 @@ export class MutationQueue {
     /** Monotonic; see QueueSnapshot.revision. */
     private revision = 0;
     private send: SendFn | null = null;
+    /** Paused after a definitive 401/403: no drain until the same driver resumes. */
+    private paused = false;
 
     constructor() {
         this.items = readJSON<QueuedMutation[]>(STORAGE_KEY, []);
@@ -128,6 +130,24 @@ export class MutationQueue {
     /** Wired by NavigatorAdapter — the queue does not know how to talk HTTP. */
     setSender(send: SendFn) {
         this.send = send;
+    }
+
+    /** Pauses draining (401/403). Items stay pending, scoped to their driver. */
+    pause() {
+        if (this.paused) return;
+        this.paused = true;
+        this.notify();
+    }
+
+    isPaused(): boolean {
+        return this.paused;
+    }
+
+    /** Resumes draining after the same driver signs back in. */
+    resume() {
+        if (!this.paused) return;
+        this.paused = false;
+        this.notify();
     }
 
     snapshot(): QueueSnapshot {
@@ -205,7 +225,7 @@ export class MutationQueue {
     }
 
     async flush(): Promise<void> {
-        if (this.flushing || !this.send) return;
+        if (this.flushing || !this.send || this.paused) return;
         this.flushing = true;
         this.notify();
 
@@ -231,6 +251,14 @@ export class MutationQueue {
                 item.lastError = result.message;
                 item.lastStatus = result.status;
                 item.lastCode = result.code;
+
+                // 401/403: session expired/revoked. Pause and keep the item pending for this same driver.
+                if (result.status === 401 || result.status === 403) {
+                    item.status = 'pending';
+                    this.persist();
+                    this.paused = true;
+                    break;
+                }
 
                 const permanent = typeof result.status === 'number' && result.status >= 400 && result.status < 500 && result.status !== 408 && result.status !== 429;
 

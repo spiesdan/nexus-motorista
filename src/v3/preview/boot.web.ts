@@ -10,7 +10,7 @@
  */
 import { createSampleServer, daysSince, shiftStoredValue, type SampleData } from './sample';
 
-declare const __NAVIGATOR_PREVIEW__: boolean;
+declare const __MOTORISTA_PREVIEW__: boolean;
 
 function memoryStorage(seed: Record<string, string>): Storage {
     const values = new Map<string, string>(Object.entries(seed));
@@ -42,7 +42,7 @@ function enumerableStorage(storage: Storage): Storage {
 }
 
 // A plain constant, so webpack leaves the sample out of every other build.
-if (__NAVIGATOR_PREVIEW__) {
+if (__MOTORISTA_PREVIEW__) {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const data = require('./sample-data.json') as SampleData;
     const now = new Date();

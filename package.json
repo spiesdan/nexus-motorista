@@ -1,39 +1,21 @@
 {
-    "name": "@fleetbase/navigator-app",
-    "version": "3.0.10",
-    "fleetbase": {
-        "requires": {
-            "fleetbase": "0.9.0"
-        }
-    },
+    "name": "nexus-motorista-app",
+    "version": "0.2.0",
     "license": "AGPL-3.0-or-later",
-    "author": "Fleetbase Pte Ltd <hello@fleetbase.io>",
-    "description": "Order management, geolocation tracking and navigation for Fleetbase drivers.",
+    "author": "Nexus contributors",
+    "description": "App web do motorista do Nexus (AGPL-3.0-or-later). Base e atribuicao em UPSTREAM.md/NOTICE.",
     "private": true,
     "scripts": {
-        "android": "react-native run-android",
-        "ios": "react-native run-ios",
-        "postinstall": "node scripts/patch-react-native-packages.js && node scripts/link-brand.js",
-        "brand:link": "node scripts/link-brand.js",
-        "start": "react-native start",
         "web": "webpack serve --config webpack.config.js",
         "web:build": "webpack --mode production --config webpack.config.js",
-        "pod:install": "cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH RCT_NEW_ARCH_ENABLED=1 bundle exec pod install",
-        "pod:reset": "rm -rf ios/Pods/ ios/Podfile.lock && cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH RCT_NEW_ARCH_ENABLED=1 bundle exec pod install",
-        "pod:repo-update": "cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH bundle exec pod repo update",
-        "pod:deintegrate": "cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH RCT_NEW_ARCH_ENABLED=1 bundle exec pod deintegrate && yarn run pod:install",
-        "reset": "rm -rf node_modules/ yarn.lock && yarn install && yarn run pod:reset",
         "test": "jest",
-        "lint": "eslint .",
+        "lint": "eslint index.web.tsx App.web.tsx src/v3/nexus src/v3/config/runtime.ts src/v3/session/nexusSession.ts src/v3/api/NavigatorAdapter.ts src/v3/api/queue.ts",
         "format": "prettier --write .",
-        "tamagui:build": "./node_modules/.bin/tamagui-build",
-        "tamagui:clean": "./node_modules/.bin/tamagui-build clean",
-        "android:clean": "cd android && ./gradlew clean && cd ../",
-        "adb:reverse": "adb reverse tcp:8081 tcp:8081",
-        "adb:devmenu": "adb shell input keyevent 82",
-        "generate:app-icon": "node scripts/generate-app-assets.js icon",
-        "generate:launch-screen": "node scripts/generate-app-assets.js launch",
-        "typecheck": "node scripts/link-brand.js && tsc -p tsconfig.v3.json"
+        "check:secrets": "node scripts/check-secrets.mjs",
+        "check:licenses": "node scripts/check-licenses.mjs",
+        "check:brand": "node scripts/check-brand.mjs",
+        "postinstall": "node scripts/link-brand.js",
+        "typecheck": "node scripts/link-brand.js && tsc -p tsconfig.nexus.json"
     },
     "dependencies": {
         "@babel/plugin-proposal-async-generator-functions": "^7.20.7",
@@ -101,7 +83,6 @@
         "react-native-maps-directions": "^1.9.0",
         "react-native-mmkv": "^4.3.2",
         "react-native-nitro-modules": "^0.36.5",
-        "react-native-nitro-sound": "^0.2.21",
         "react-native-notifications": "^5.1.0",
         "react-native-otp-entry": "^1.7.3",
         "react-native-permissions": "^4.1.1",
@@ -131,13 +112,9 @@
         "@babel/preset-env": "^7.26.0",
         "@babel/preset-react": "^7.25.9",
         "@babel/runtime": "^7.25.0",
-        "@react-native-community/cli": "20.2.0",
-        "@react-native-community/cli-platform-android": "20.2.0",
-        "@react-native-community/cli-platform-ios": "20.2.0",
         "@react-native/babel-preset": "0.86.3",
         "@react-native/eslint-config": "0.86.3",
         "@react-native/jest-preset": "0.86.3",
-        "@react-native/metro-config": "0.86.3",
         "@react-native/typescript-config": "0.86.3",
         "@types/jest": "^29.5.13",
         "@types/react": "^19.2.17",
@@ -151,7 +128,6 @@
         "eslint": "^8.19.0",
         "html-webpack-plugin": "^5.6.3",
         "jest": "^29.6.3",
-        "metro-react-native-babel-preset": "^0.77.0",
         "prettier": "^3.3.3",
         "react-test-renderer": "19.2.7",
         "sharp": "^0.32.6",
@@ -171,5 +147,6 @@
         "react-native-launch-navigator@^1.0.9": "patch:react-native-launch-navigator@npm%3A1.0.9#./.yarn/patches/react-native-launch-navigator-npm-1.0.9-f069a6b5fd.patch",
         "react-native-notifications@^5.1.0": "patch:react-native-notifications@npm%3A5.1.0#./.yarn/patches/react-native-notifications-npm-5.1.0-3e3b2ea3f8.patch",
         "react-native-maps@^1.20.0": "patch:react-native-maps@npm%3A1.29.0#./.yarn/patches/react-native-maps-npm-1.29.0-5ae0d8045d.patch"
-    }
+    },
+    "packageManager": "yarn@3.6.4"
 }

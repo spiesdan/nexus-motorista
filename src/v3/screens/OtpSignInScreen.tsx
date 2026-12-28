@@ -125,7 +125,7 @@ export function OtpSignInScreen({
                 }
             >
                 {above}
-                <StepTitle title={title ?? t('otp.title')} body={organizationName && organizationName !== 'Navigator' ? t('otp.introWithOrg', { organization: organizationName }) : t('otp.intro')} />
+                <StepTitle title={title ?? t('otp.title')} body={organizationName && organizationName !== 'Nexus' ? t('otp.introWithOrg', { organization: organizationName }) : t('otp.intro')} />
                 {!isOnline ? <Banner tone="warning" message={t('otp.offlineNotice')} testID="otp-offline" /> : null}
                 <YStack gap={space[3]}>
                     <PhoneField

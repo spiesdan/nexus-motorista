@@ -32,7 +32,7 @@ const FAILURE_KEY: Record<ProbeFailure, string> = {
     'invalid-url': 'connect.invalidUrl',
     insecure: 'connect.insecure',
     unreachable: 'connect.unreachable',
-    'not-fleetbase': 'connect.notFleetbase',
+    'not-compatible': 'connect.notFleetbase',
 };
 
 export function SelfHostedConnectionScreen({
@@ -91,7 +91,7 @@ export function SelfHostedConnectionScreen({
                         setIdentity(null);
                         setFailure(null);
                     }}
-                    placeholder="fleetbase.example.com"
+                    placeholder="servidor.exemplo.com"
                     keyboardType="default"
                     autoCapitalize="none"
                     hint={t('connect.hostHint')}

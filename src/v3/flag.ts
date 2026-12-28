@@ -8,7 +8,7 @@
  * define, and v3 components read `$surfaceRaised` / `$onPrimary` / status
  * families that v2 does not define. Mixing them silently resolves to undefined.
  *
- * Set NAVIGATOR_V3=true in .env to build the v3 shell.
+ * Set MOTORISTA_V3=true in .env to build the v3 shell.
  */
 // Deliberately from utils/tamagui rather than utils/config: the latter
 // re-exports from utils/index.js, which imports the **v2 tamagui.config** and
@@ -25,7 +25,7 @@ function toBoolean(value: unknown): boolean {
 }
 
 export function isV3Enabled(): boolean {
-    return toBoolean(config('NAVIGATOR_V3', false));
+    return toBoolean(config('MOTORISTA_V3', false));
 }
 
-export const V3_FLAG_KEY = 'NAVIGATOR_V3';
+export const V3_FLAG_KEY = 'MOTORISTA_V3';

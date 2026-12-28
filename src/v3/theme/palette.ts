@@ -98,7 +98,7 @@ export const schemePalettes: Record<SchemeName, SchemePalette> = {
 
 /**
  * Brand presets. A white-label build resolves exactly one of these at build
- * time (or supplies its own hex via NAVIGATOR_BRAND_PRIMARY), which is why the
+ * time (or supplies its own hex via MOTORISTA_BRAND_PRIMARY), which is why the
  * app ships four themes rather than four-times-N.
  */
 export interface BrandPreset {
@@ -111,7 +111,7 @@ export interface BrandPreset {
 }
 
 export const brandPresets: Record<string, BrandPreset> = {
-    fleetbase: { primary: '#3D7BFA', primaryDeep: '#2E63D9', onPrimary: '#FFFFFF', sunlightPrimary: '#0040DD' },
+    standard: { primary: '#3D7BFA', primaryDeep: '#2E63D9', onPrimary: '#FFFFFF', sunlightPrimary: '#0040DD' },
     acme: { primary: '#0FA36B', primaryDeep: '#0B7F53', onPrimary: '#FFFFFF', sunlightPrimary: '#00754A' },
     // Legacy APP_THEME accents, kept so existing white-label builds keep working.
     blue: { primary: '#3D7BFA', primaryDeep: '#2E63D9', onPrimary: '#FFFFFF', sunlightPrimary: '#0040DD' },

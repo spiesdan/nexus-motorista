@@ -38,7 +38,7 @@ const TokenOverrides = z.record(TokenKey, ColorValue).refine((value) => Object.k
 
 export const ColorsSchema = z
     .object({
-        /** A built-in brand: fleetbase (default), blue, red, green, indigo, orange, acme. */
+        /** A built-in brand: standard (default), blue, red, green, indigo, orange, acme. */
         preset: z.enum(BRAND_PRESETS),
         /** The brand colour. Without the three below, they are derived from it. */
         primary: BrandHex,
