@@ -97,3 +97,47 @@ e `__DEV__` (produção força `fixture=false`); dados sintéticos.
 - Sem staging integrado: a evidência usa servidor local com BFF sintético same-origin.
 - Testes upstream fora do recorte focado (`src/v3/nexus` e `src/v3/__tests__`)
   não foram reexecutados após a poda da árvore v2.
+
+## Publicação no staging (b8) sem tocar produção
+
+O artefato é a build estática de `dist/` (348 KB no head do PR-A) ou a imagem
+Docker construída pelo `Dockerfile` (`caddy:2.10-alpine`, porta `8080`, rede
+interna do staging, sem egress). O `deploy/Caddyfile` já serve `/motorista/`
+com CSP/headers e fallback SPA; `GET /motorista` redireciona 308 para
+`/motorista/`.
+
+1. **Serviço estático:** `docker build -t nexus-motorista-web:<sha> .` e subir
+   na rede interna do staging como `b8-motorista-web` (porta 8080, sem publicar
+   porta no host). Alternativa: montar `dist/` em `/srv/motorista` no container
+   Caddy com o `deploy/Caddyfile`.
+2. **Ingresso `/motorista/`:** no Caddyfile de ingresso do b8, antes do
+   catch-all do `app:3000`:
+   ```
+   @motorista path /motorista /motorista/*
+   handle @motorista { reverse_proxy b8-motorista-web:8080 }
+   ```
+   `/api/v1/**` continua indo para `app:3000`.
+3. **Rotas BFF no head atual do Nexus (852774b7):** o contrato final é
+   `/api/v1/expedicao-bff/motorista/**` (PR Nexus #1393). Enquanto o b8 não
+   tiver esse PR, o ingresso pode mapear o prefixo para os handlers já
+   existentes em `/api/v1/motorista-app/**` (mesmo handler, same-origin, sem
+   mudar o app):
+   ```
+   @bff_motorista path /api/v1/expedicao-bff/motorista /api/v1/expedicao-bff/motorista/*
+   handle @bff_motorista {
+       uri strip_prefix /api/v1/expedicao-bff/motorista
+       rewrite * /api/v1/motorista-app{uri}
+       reverse_proxy app:3000
+   }
+   ```
+4. **Login sintético (Supabase Auth):** o app envia `{ email, password }` para
+   `POST /api/v1/expedicao-bff/motorista/drivers/login`; qualquer usuário
+   sintético `.invalid` com senha no Supabase Auth, `user_organizations.role =
+   'motorista'`, vínculo ativo em `fleet_drivers` e organização ativa funciona,
+   sem MFA. Refs no `runner.env` do b8 (arquivo 0600, fora de Shared/chat):
+   `G2_DRV05_APP_URL=http://127.0.0.1:8089/motorista/`,
+   `G2_DRV05_LOGIN_EMAIL`, `G2_DRV05_LOGIN_PASSWORD`.
+5. **Data-testids preservados:** `login-email`, `login-password`,
+   `login-submit`, `login-error`, `nexus-home`. O inspetor ADV-DRV-05 mede
+   `nexus-home` após o login e 0 tokens `flb_*` em storage/logs; a credencial
+   `ndm_` fica só em memória/`sessionStorage`.
