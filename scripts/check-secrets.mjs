@@ -9,6 +9,7 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const mode = process.argv.includes('--dist') ? 'dist' : process.argv.includes('--history') ? 'history' : 'tree';
+const isPlaceholder = (v) => /^(?:your|xxx+|changeme|example|placeholder|<|\.\.\.|\*+)/i.test(v) || /example\.(com|invalid)|yourcompany/i.test(v);
 
 const PATTERNS = [
     ['mapbox-token', /(?:pk|sk)\.eyJ[A-Za-z0-9_-]{20,}(?:\.[A-Za-z0-9_-]{10,})?/],
@@ -40,14 +41,15 @@ function walk(dir, out = []) {
 
 function scanText(text) {
     const hits = [];
-    for (const [name, re] of PATTERNS) {
-        const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
-        const rx = new RegExp(re.source, flags);
-        let m;
-        while ((m = rx.exec(text)) !== null) {
-            // A própria definição do padrão nos scripts de varredura não conta.
-            hits.push(name);
-            if (m[0].length === 0) break;
+    for (const line of text.split(/\r?\n/)) {
+        for (const [name, re] of PATTERNS) {
+            if (name === 'mapbox-token-env') {
+                const m = line.match(/MAPBOX_(?:ACCESS_)?TOKEN\s*[=:]\s*['\"]?([A-Za-z0-9._-]{20,})/i);
+                if (m && !isPlaceholder(m[1])) hits.push(name);
+                continue;
+            }
+            const rx = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+            if (rx.test(line)) hits.push(name);
         }
     }
     return hits;
