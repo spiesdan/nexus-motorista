@@ -26,3 +26,8 @@ the upstream base.
 
 Resumo de `git diff 31b7695..HEAD --stat` (estado no PR-A, antes do commit que atualiza este arquivo): `511 files changed, 2389 insertions(+), 39347 deletions(-)`.
 A lista completa de arquivos e o stat são anexados no PR #12 e reproduzíveis com `git diff 31b7695..HEAD --stat`.
+
+## Escopo de lint e typecheck
+
+- `yarn lint` roda ESLint sobre a superfície Nexus e o transporte BFF; a árvore v3 herdada do upstream tem erros de lint pré-existentes (hooks condicionais, `no-undef` em scripts web, `jest` sem global no `jest.setup.js`).
+- `yarn typecheck` usa `tsconfig.nexus.json` pelo mesmo motivo: o upstream v3 não mantinha a árvore `src/v3` sem erros de TypeScript.

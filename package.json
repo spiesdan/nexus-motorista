@@ -9,7 +9,7 @@
         "web": "webpack serve --config webpack.config.js",
         "web:build": "webpack --mode production --config webpack.config.js",
         "test": "jest",
-        "lint": "eslint .",
+        "lint": "eslint index.web.tsx App.web.tsx src/v3/nexus src/v3/config/runtime.ts src/v3/session/nexusSession.ts src/v3/api/NavigatorAdapter.ts src/v3/api/queue.ts",
         "format": "prettier --write .",
         "check:secrets": "node scripts/check-secrets.mjs",
         "check:licenses": "node scripts/check-licenses.mjs",

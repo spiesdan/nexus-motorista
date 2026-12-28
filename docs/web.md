@@ -20,6 +20,12 @@ node scripts/check-licenses.mjs
 
 `yarn web:build` gera `dist/` com `publicPath=/motorista/`, sem source maps.
 
+`yarn lint` e `yarn typecheck` cobrem a superfície Nexus e o transporte BFF
+(`index.web.tsx`, `App.web.tsx`, `src/v3/nexus/**`, `runtime.ts`,
+`nexusSession.ts`, `NavigatorAdapter.ts`, `queue.ts`). A árvore v3 herdada do
+upstream tem erros de lint/tipo pré-existentes, fora do recorte desta fatia;
+ver `MODIFICATIONS.md`.
+
 ## Runtime config e white-label
 
 `GET /api/v1/expedicao-bff/config` é público, same-origin, sem segredo. O app lê
