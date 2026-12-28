@@ -13,7 +13,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const BRAND = /fleetbase|navigator/gi;
+// `navigator` minúsculo é a API global do browser (navigator.userAgent etc.);
+// a marca visível é `Navigator` (capital) ou `Fleetbase` em qualquer caixa.
+const FLEETBASE = /fleetbase/gi;
+const NAVIGATOR_BRAND = /\bNavigator\b/g;
 const ALLOW_FILES = new Set(['LICENSE.md', 'NOTICE', 'UPSTREAM.md', 'MODIFICATIONS.md', 'THIRD_PARTY_NOTICES', 'docs/licencas.md', 'docs/modificacoes-nexus.md']);
 
 let total = 0;
@@ -25,8 +28,7 @@ const report = (where, count) => {
 };
 
 function countBrand(text) {
-    const m = text.match(BRAND);
-    return m ? m.length : 0;
+    return (text.match(FLEETBASE)?.length ?? 0) + (text.match(NAVIGATOR_BRAND)?.length ?? 0);
 }
 
 function translationValues(obj, out = []) {

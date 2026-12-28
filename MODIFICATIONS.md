@@ -31,3 +31,7 @@ A lista completa de arquivos e o stat são anexados no PR #12 e reproduzíveis c
 
 - `yarn lint` roda ESLint sobre a superfície Nexus e o transporte BFF; a árvore v3 herdada do upstream tem erros de lint pré-existentes (hooks condicionais, `no-undef` em scripts web, `jest` sem global no `jest.setup.js`).
 - `yarn typecheck` usa `tsconfig.nexus.json` pelo mesmo motivo: o upstream v3 não mantinha a árvore `src/v3` sem erros de TypeScript.
+
+## Transporte sem SDK externo
+
+- `src/v3/api/NavigatorAdapter.ts` não herda mais do `BrowserAdapter` do `@fleetbase/sdk`: o bundle do shell não carrega `https://api.fleetbase.io` nem strings do SDK; o transporte é always same-origin `/api/v1/expedicao-bff/**`.

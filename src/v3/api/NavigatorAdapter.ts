@@ -21,7 +21,6 @@
  *    unanswerable. `ApiError` carries the status.
  */
 import { AppState } from 'react-native';
-import { BrowserAdapter } from '@fleetbase/sdk';
 import { mutationQueue, type MutationQueue, type QueuedMutation } from './queue';
 import { describeMutation } from './describeMutation';
 
@@ -148,7 +147,10 @@ export const UPLOAD_BODY_CHARS = 256 * 1024;
 const PROBE_TIMEOUT_MS = 8_000;
 const PROBE_EVERY_MS = 6_000;
 
-export class NavigatorAdapter extends BrowserAdapter {
+export class NavigatorAdapter {
+    private host: string;
+    private namespace: string;
+    private headers: Record<string, string> = {};
     private platformToken?: string;
     private userToken?: string;
     private queue: MutationQueue;
@@ -156,10 +158,10 @@ export class NavigatorAdapter extends BrowserAdapter {
     private describe: (method: string, path: string) => string;
 
     constructor(config: NavigatorAdapterConfig) {
-        // The base class stamps `Authorization: Bearer <publicKey>`; the token
-        // actually used is decided per-request in authHeader().
-        super({ ...config, publicKey: config.userToken ?? config.platformToken ?? '', namespace: config.namespace ?? 'v1' });
-
+        // Sem herdar do BrowserAdapter do SDK externo: o transporte é o BFF
+        // same-origin Nexus, com auth decidida por requisição em authHeader().
+        this.host = config.host ?? '';
+        this.namespace = config.namespace ?? 'v1';
         this.platformToken = config.platformToken;
         this.userToken = config.userToken;
         this.queue = config.queue ?? mutationQueue;
