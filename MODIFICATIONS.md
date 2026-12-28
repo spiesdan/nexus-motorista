@@ -24,6 +24,5 @@ the upstream base.
 
 ## Diff stat da base limpa até este head
 
-```
-(git diff 31b7695..HEAD --stat é anexado no commit/PR)
-```
+Resumo de `git diff 31b7695..HEAD --stat` (estado no PR-A, antes do commit que atualiza este arquivo): `511 files changed, 2389 insertions(+), 39347 deletions(-)`.
+A lista completa de arquivos e o stat são anexados no PR #12 e reproduzíveis com `git diff 31b7695..HEAD --stat`.
