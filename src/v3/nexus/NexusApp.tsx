@@ -173,7 +173,7 @@ export function NexusApp({ config }: NexusAppProps) {
                             <strong>Minhas entregas e rota</strong>
                             <p>
                                 As jornadas de turno, entregas, rota e ações chegam no próximo lote (PR-B) falando somente com o BFF
-                                <code> /api/v1/expedicao-bff/**</code>.
+                                <code> /api/v1/motorista-app/**</code>.
                             </p>
                         </div>
                         <div className="nexus-actions">

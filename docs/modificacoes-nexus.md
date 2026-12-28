@@ -14,7 +14,7 @@ A lista normativa de mudanças e o diff stat ficam em `MODIFICATIONS.md`.
 - `src/v3/config/runtime.ts`: config público normalizado (white-label/LGPD), sem segredo.
 - `src/v3/session/nexusSession.ts`: credencial só em memória/`sessionStorage`.
 - `src/v3/api/NavigatorAdapter.ts` e `src/v3/api/queue.ts`: transporte same-origin
-  `/api/v1/expedicao-bff/**`, envelope `{data}/{error}`, `credentials: 'omit'`,
+  `/api/v1/motorista-app/**`, envelope `{data}/{error}`, `credentials: 'omit'`,
   `cache: 'no-store'`, fila pausada em 401/403.
 - Neutralização de marca visível em traduções/UI/defaults e remoção de URLs/keys
   Fleetbase do bundle; atribuição mantida só nos documentos de licença.

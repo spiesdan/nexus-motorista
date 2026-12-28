@@ -2,7 +2,7 @@
  * Update required (design section AK, s184–s186): the organisation's version
  * policy, checked at launch and every time the app comes back.
  *
- * Three steps, each set by the organisation (GET /api/v1/expedicao-bff/app-version,
+ * Three steps, each set by the organisation (servido pelo BFF do motorista,
  * instance-wide with an organisation override): soft (a banner), dated (Home's
  * sheet with Later and the date), forced (the full screen). No signal never
  * creates a block; it only keeps one already known (the last answer is kept on

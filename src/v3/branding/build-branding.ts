@@ -40,7 +40,7 @@ export function getBuildBrandingSources(): BrandingSource[] {
 
 let cached: { branding: ResolvedBranding; issues: BrandingIssue[] } | null = null;
 
-/** Runtime white-label config (Nexus: GET /api/v1/expedicao-bff/config), applied before first resolve. Never secrets. */
+/** Runtime white-label config (Nexus: GET /api/v1/motorista-app/config), applied before first resolve. Never secrets. */
 let runtimeBranding: unknown = null;
 
 export function setRuntimeBranding(config: unknown): void {

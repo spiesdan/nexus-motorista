@@ -187,10 +187,14 @@ export class NavigatorAdapter {
         return token ? { Authorization: `Bearer ${token}` } : {};
     }
 
+    /** Base same-origin do BFF do motorista quando `host` é vazio; nunca host externo. */
+    private bffBase(): string {
+        return this.host ? `${this.host.replace(/\/+$/, '')}/${this.namespace}` : '/api/v1/motorista-app';
+    }
+
     private url(path: string) {
-        // Same-origin Nexus BFF: host '' -> /api/v1/expedicao-bff/<path>. Never an absolute external host.
-        const base = this.host ? this.host.replace(/\/+$/, '') : '';
-        return `${base}/${this.namespace}/${path.replace(/^\/+/, '')}`;
+        // Same-origin Nexus BFF: host '' -> /api/v1/motorista-app/<path>. Never an absolute external host.
+        return `${this.bffBase()}/${path.replace(/^\/+/, '')}`;
     }
 
     /**
@@ -204,7 +208,8 @@ export class NavigatorAdapter {
             .filter(([, v]) => v !== undefined && v !== '')
             .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
             .join('&');
-        return `${this.host}/${namespace}/${path}${qs ? `?${qs}` : ''}`;
+        const base = this.host ? `${this.host.replace(/\/+$/, '')}/${namespace}` : '/api/v1/motorista-app';
+        return `${base}/${path}${qs ? `?${qs}` : ''}`;
     }
 
     /**
@@ -433,7 +438,8 @@ export class NavigatorAdapter {
         const abort = new AbortController();
         const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
         try {
-            await fetch(`${this.host ? this.host.replace(/\/+$/, '') : ''}/${this.namespace}/session`, { method: 'GET', signal: abort.signal, credentials: 'omit', cache: 'no-store', headers: new Headers({ Accept: 'application/json', ...this.authHeader() }) });
+            const probeUrl = this.host ? `${this.host.replace(/\/+$/, '')}/${this.namespace}/session` : '/api/v1/motorista-app/config';
+            await fetch(probeUrl, { method: 'GET', signal: abort.signal, credentials: 'omit', cache: 'no-store', headers: new Headers({ Accept: 'application/json', ...this.authHeader() }) });
             this.noteAnswer();
         } catch {
             this.failures += 1;

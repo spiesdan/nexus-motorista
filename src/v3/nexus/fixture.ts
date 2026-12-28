@@ -1,7 +1,7 @@
 /**
  * Fixture determinística do contrato motorista (dev/testes apenas).
  *
- * Fica ATRÁS do mesmo adapter/caminho `/api/v1/expedicao-bff/**`: o app nunca
+ * Fica ATRÁS do mesmo adapter/caminho `/api/v1/motorista-app/**`: o app nunca
  * sabe se está falando com o BFF ou com a fixture. Produção não habilita
  * (`runtime.ts` força `fixture=false` fora de `__DEV__`). Dados sintéticos.
  */

@@ -1,7 +1,7 @@
 # Build web do app do motorista (Nexus)
 
 Este fork entrega o app web em `/motorista/` (same-origin com o Nexus), falando
-somente com `/api/v1/expedicao-bff/**`. Sem árvore nativa, sem OTP/SMS, sem
+somente com `/api/v1/motorista-app/**`. Sem árvore nativa, sem OTP/SMS, sem
 signup/join, sem chamada direta à zona/Fleetbase.
 
 ## Comandos
@@ -28,13 +28,13 @@ ver `MODIFICATIONS.md`.
 
 ## Runtime config e white-label
 
-`GET /api/v1/expedicao-bff/motorista/config` é público, same-origin, sem segredo (contrato do BFF do motorista, PR Nexus #1393). O app lê e normaliza (`src/v3/config/runtime.ts`) apenas:
+`GET /api/v1/motorista-app/config` é público, same-origin, sem segredo (rota do BFF do motorista já na main do Nexus, `app/api/v1/motorista-app/config/route.ts`). O app lê e normaliza (`src/v3/config/runtime.ts`) apenas:
 
 - `branding { name, logo_url?, primary? }`
 - `controller { name, cnpj?, dpo_email?, dpo_name?, contact_channel?, privacy_url?, terms_url?, support_url? }`
 - `maps { provider?, browser_key?, fallback_tiles? { light, dark } }`
 - `source { url?, version?, commit? }` -> normalizado como `app { name, version?, commit?, source_url }`
-- `aviso { versao, hash, retencao? }` (ciência de aviso entra no PR-B)
+- `aviso { versao, hash, retencao? }` (opcional; ciência de aviso entra no PR-B)
 - `api_base` (sempre vazio = same-origin) e `fixture` (só vale em `__DEV__`)
 
 Sem controlador configurado, o rodapé mostra "Controlador não configurado pela
@@ -44,12 +44,12 @@ render (tema/tokens do Navigator).
 
 ## Sessão e privacidade
 
-- `POST /api/v1/expedicao-bff/motorista/drivers/login` emite `ndm_` (TTL 12 h/teto 24 h no
+- `POST /api/v1/motorista-app/drivers/login` emite `ndm_` (TTL 12 h/teto 24 h no
   servidor). O cliente valida o formato `ndm_<8hex>_<43 base64url>` e o teto de 24 h.
 - A credencial vive só em memória e `sessionStorage` (`nexus.motorista.credencial.v1`);
   nunca `localStorage`, cookie, URL/query ou log. Recarregar a aba mantém a
   sessão; fechar a aba limpa.
-- Logout: `POST /api/v1/expedicao-bff/motorista/drivers/logout` (best effort) + limpeza de
+- Logout: `POST /api/v1/motorista-app/drivers/logout` (best effort) + limpeza de
   credencial, fila offline, caches de resposta, orderStore e manifestStore.
 - 401/403 no adapter pausam a fila (itens ficam pendentes, escopados ao mesmo
   motorista) e levam ao login.
@@ -60,20 +60,19 @@ render (tema/tokens do Navigator).
 
 | Uso | Caminho |
 |---|---|
-| Config público | `GET /api/v1/expedicao-bff/motorista/config` |
-| Login | `POST /api/v1/expedicao-bff/motorista/drivers/login` |
-| Logout | `POST /api/v1/expedicao-bff/motorista/drivers/logout` |
-| Motorista/org | `GET /api/v1/expedicao-bff/motorista/drivers/me` |
+| Config público | `GET /api/v1/motorista-app/config` |
+| Login | `POST /api/v1/motorista-app/drivers/login` |
+| Logout | `POST /api/v1/motorista-app/drivers/logout` |
+| Motorista/org | `GET /api/v1/motorista-app/drivers/me` |
 
 O login envia `{ email, password }` e recebe `{ data: { token, token_type, expires_at, driver, organization } }`;
-login válido responde 201. É o mesmo contrato do BFF do motorista no Nexus (PR #1393,
-`app/api/v1/expedicao-bff/motorista/**` espelhando `/api/v1/motorista-app/**`).
+login válido responde 201. O app fala direto com o BFF do motorista já presente na main do
+Nexus (`app/api/v1/motorista-app/**`, prefixo liberado na borda e guard `ndm_` em cada
+rota), sem depender do PR #1393 nem de shim no ingresso.
 
-Enquanto o staging b8 não recebe essas rotas, o ingresso pode mapear
-`/api/v1/expedicao-bff/motorista/*` para `/api/v1/motorista-app/*` no Caddy (mesmo
-handler, same-origin), sem mudar o app. A fixture `src/v3/nexus/fixture.ts` responde
-os mesmos caminhos atrás do mesmo fetch, **somente** quando `config.fixture === true`
-e `__DEV__` (produção força `fixture=false`); dados sintéticos.
+A fixture `src/v3/nexus/fixture.ts` responde os mesmos caminhos atrás do mesmo fetch,
+**somente** quando `config.fixture === true` e `__DEV__` (produção força
+`fixture=false`); dados sintéticos.
 
 ## Segurança do host estático
 
@@ -117,21 +116,14 @@ com CSP/headers e fallback SPA; `GET /motorista` redireciona 308 para
    handle @motorista { reverse_proxy b8-motorista-web:8080 }
    ```
    `/api/v1/**` continua indo para `app:3000`.
-3. **Rotas BFF no head atual do Nexus (852774b7):** o contrato final é
-   `/api/v1/expedicao-bff/motorista/**` (PR Nexus #1393). Enquanto o b8 não
-   tiver esse PR, o ingresso pode mapear o prefixo para os handlers já
-   existentes em `/api/v1/motorista-app/**` (mesmo handler, same-origin, sem
-   mudar o app):
-   ```
-   @bff_motorista path /api/v1/expedicao-bff/motorista /api/v1/expedicao-bff/motorista/*
-   handle @bff_motorista {
-       uri strip_prefix /api/v1/expedicao-bff/motorista
-       rewrite * /api/v1/motorista-app{uri}
-       reverse_proxy app:3000
-   }
-   ```
+3. **Rotas BFF na main do Nexus:** o app chama diretamente
+   `GET /api/v1/motorista-app/config`, `POST /api/v1/motorista-app/drivers/login`,
+   `GET /api/v1/motorista-app/drivers/me` e `POST /api/v1/motorista-app/drivers/logout`.
+   O prefixo `/api/v1/motorista-app/` já está liberado na borda e cada rota aplica
+   o guard `ndm_`; nenhum shim de Caddy é necessário e `/api/v1/**` continua indo
+   para `app:3000`.
 4. **Login sintético (Supabase Auth):** o app envia `{ email, password }` para
-   `POST /api/v1/expedicao-bff/motorista/drivers/login`; qualquer usuário
+   `POST /api/v1/motorista-app/drivers/login`; qualquer usuário
    sintético `.invalid` com senha no Supabase Auth, `user_organizations.role =
    'motorista'`, vínculo ativo em `fleet_drivers` e organização ativa funciona,
    sem MFA. Refs no `runner.env` do b8 (arquivo 0600, fora de Shared/chat):

@@ -3,7 +3,7 @@
 App web do motorista do Nexus, refeito do zero sobre a base limpa do
 **Fleetbase Navigator v3.0.10** (`b928bfbf44c870980f29a160226705d46b0c1fcd`),
 distribuído em `/motorista/` na mesma origem do Nexus e falando **somente** com o
-BFF `/api/v1/expedicao-bff/**`.
+BFF `/api/v1/motorista-app/**`.
 
 - **Licença:** GNU Affero General Public License v3.0 ou posterior (AGPL-3.0-or-later) — [LICENSE.md](LICENSE.md).
 - **Código-fonte (AGPL):** https://github.com/spiesdan/nexus-motorista (link também visível no app, sem login).
@@ -14,9 +14,9 @@ BFF `/api/v1/expedicao-bff/**`.
 
 - Branch `feat/base-limpa-navigator-v3.0.10` parte de `31b7695` (árvore idêntica ao upstream v3.0.10, com o import scrub documentado em `UPSTREAM.md`). A `main` antiga (`fd0fa9e2`, N1 legado) fica só em `legado/n1-20261226` / tag `legado-n1-20261226`.
 - Árvore web-only: sem `android/`, `ios/`, `.bundle`, assets de loja, workflows herdados; árvore v2 removida.
-- Shell mínimo Nexus em `src/v3/nexus/**`: login do motorista via BFF (`ndm_` só em memória/`sessionStorage`), white-label e LGPD vindos de `GET /api/v1/expedicao-bff/config`, oferta "Código-fonte (AGPL)" visível sem login.
+- Shell mínimo Nexus em `src/v3/nexus/**`: login do motorista via BFF da main do Nexus (`/api/v1/motorista-app/{config,drivers/login,drivers/me,drivers/logout}`), `ndm_` só em memória/`sessionStorage`, white-label e LGPD vindos do config público, oferta "Código-fonte (AGPL)" visível sem login.
 - Adapter BFF em `src/v3/api/NavigatorAdapter.ts` (envelope `{data}/{error}`, same-origin, `credentials: 'omit'`, `cache: 'no-store'`, 401/403 pausam a fila) e fila em `src/v3/api/queue.ts`.
-- **PR-B (próximo):** jornadas N1 (home/turno, Minhas entregas, rota/paradas, confirmação de versão publicada, Cheguei, Entregar/Devolver com 6 motivos, Não entregue, comprovante por foto opcional, ciência de aviso, fila offline visível/retry, GPS só em rota) atrás do mesmo adapter, com fixture determinística até o contrato BFF do motorista fechar.
+- **PR-B (próximo):** jornadas N1 (home/turno, Minhas entregas, rota/paradas, confirmação de versão publicada, Cheguei, Entregar/Devolver com 6 motivos, Não entregue, comprovante por foto opcional, ciência de aviso, fila offline visível/retry, GPS só em rota) atrás do mesmo adapter, com fixture determinística em desenvolvimento.
 
 ## Desenvolvimento
 
