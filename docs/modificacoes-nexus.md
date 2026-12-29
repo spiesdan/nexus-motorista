@@ -20,3 +20,28 @@ A lista normativa de mudanças e o diff stat ficam em `MODIFICATIONS.md`.
   Fleetbase do bundle; atribuição mantida só nos documentos de licença.
 - Build `/motorista/` sem source maps, `Dockerfile` + `deploy/Caddyfile` com CSP,
   CI próprio com scans e actions pinadas por SHA, sem publish.
+
+## PR-B — jornadas N1, fila offline, GPS em rota e rodapé
+
+- **Contrato e cliente:** o app fala somente
+  `/api/v1/expedicao/motorista-app/**` (fachada do PR #1393), envelope
+  `{data}/{error}`, `credentials: 'omit'`, `cache: 'no-store'` e
+  `Idempotency-Key` gerada uma vez por mutação e reutilizada no replay.
+- **Telas:** Turno, Minhas entregas (Ativas/Histórico), detalhe da carga com rota
+  salva em SVG e paradas, confirmação da versão publicada (CAS/409), Cheguei,
+  Entregue com foto opcional online (JPEG até 1600 px sem EXIF/GPS), Devolver e
+  Não entregue com os 6 motivos do Nexus, histórico de pedidos finalizados.
+- **Ciência de aviso:** `NoticeGate` no primeiro login por sessão envia
+  `versao` + `hash` + `ocorrido_em` ao BFF; ack local em `sessionStorage` é
+  limpo no logout/encerramento.
+- **Fila offline:** `src/v3/nexus/offlineQueue.ts` persistida em
+  `localStorage` por motorista, ordem estrita, pausa em 401/403 e retry/remover
+  no painel visível; sem token no item.
+- **GPS:** `GpsControl` só no detalhe de carga `em_rota`, ativação explícita,
+  `watchPosition` com app aberto, para ao sair/trocar carga/ocultar aba.
+- **Rodapé:** oferta "Código-fonte (AGPL)" única no `LegalFooter`; fallback de
+  pré-boot deixa de ser fixo e é removido pelo bootstrap; tokens de tema no
+  `#root`, `.nexus-app` e `.nexus-legal` para contraste claro/escuro.
+- **Testes:** `src/v3/nexus/__tests__/` cobre fixture/contrato, cliente HTTP,
+  fila offline, aviso e regressão do rodapé. Build/typecheck/lint/prints ficam
+  para a janela liberada pelo CTO após o G2.

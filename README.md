@@ -3,20 +3,22 @@
 App web do motorista do Nexus, refeito do zero sobre a base limpa do
 **Fleetbase Navigator v3.0.10** (`b928bfbf44c870980f29a160226705d46b0c1fcd`),
 distribuído em `/motorista/` na mesma origem do Nexus e falando **somente** com o
-BFF `/api/v1/motorista-app/**`.
+BFF `/api/v1/expedicao/motorista-app/**` (PR #1393).
 
 - **Licença:** GNU Affero General Public License v3.0 ou posterior (AGPL-3.0-or-later) — [LICENSE.md](LICENSE.md).
 - **Código-fonte (AGPL):** https://github.com/spiesdan/nexus-motorista (link também visível no app, sem login).
 - **Atribuição e mudanças:** [NOTICE](NOTICE), [UPSTREAM.md](UPSTREAM.md), [MODIFICATIONS.md](MODIFICATIONS.md), [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES), [docs/licencas.md](docs/licencas.md), [docs/modificacoes-nexus.md](docs/modificacoes-nexus.md).
 - **Este repositório é AGPL e isolado:** nenhum arquivo, asset ou dependência deste fork entra em `spiesdan/nexus` (MIT).
 
-## Estado desta fatia (PR-A — base limpa + shell mínimo)
+## Estado desta fatia (PR-B — jornadas N1 sobre o shell mínimo)
 
-- Branch `feat/base-limpa-navigator-v3.0.10` parte de `31b7695` (árvore idêntica ao upstream v3.0.10, com o import scrub documentado em `UPSTREAM.md`). A `main` antiga (`fd0fa9e2`, N1 legado) fica só em `legado/n1-20261226` / tag `legado-n1-20261226`.
+- Base: branch `feat/motorista-pr-b-n1` parte de `feat/base-limpa-navigator-v3.0.10` (`65c0dd26`, PR #12), que parte de `31b7695` (árvore idêntica ao upstream v3.0.10, com o import scrub documentado em `UPSTREAM.md`). A `main` antiga (`fd0fa9e2`, N1 legado) fica só em `legado/n1-20261226` / tag `legado-n1-20261226`.
 - Árvore web-only: sem `android/`, `ios/`, `.bundle`, assets de loja, workflows herdados; árvore v2 removida.
-- Shell mínimo Nexus em `src/v3/nexus/**`: login do motorista via BFF da main do Nexus (`/api/v1/motorista-app/{config,drivers/login,drivers/me,drivers/logout}`), `ndm_` só em memória/`sessionStorage`, white-label e LGPD vindos do config público, oferta "Código-fonte (AGPL)" visível sem login.
-- Adapter BFF em `src/v3/api/NavigatorAdapter.ts` (envelope `{data}/{error}`, same-origin, `credentials: 'omit'`, `cache: 'no-store'`, 401/403 pausam a fila) e fila em `src/v3/api/queue.ts`.
-- **PR-B (próximo):** jornadas N1 (home/turno, Minhas entregas, rota/paradas, confirmação de versão publicada, Cheguei, Entregar/Devolver com 6 motivos, Não entregue, comprovante por foto opcional, ciência de aviso, fila offline visível/retry, GPS só em rota) atrás do mesmo adapter, com fixture determinística em desenvolvimento.
+- App Nexus em `src/v3/nexus/**` falando somente o BFF do motorista em `/api/v1/expedicao/motorista-app/**` (PR #1393): login `ndm_` só em memória/`sessionStorage`, white-label/LGPD pelo config público, ciência de aviso com versão+hash+data/hora.
+- Jornadas N1: Turno, Minhas entregas com Ativas/Histórico, detalhe da carga com rota/paradas em SVG, confirmação de versão publicada (CAS/409), Cheguei, Entregue com foto opcional online (re-codificada sem EXIF/GPS), Devolver e Não entregue com os 6 motivos do Nexus, fila offline durável com retry idempotente e GPS somente em carga `em_rota`.
+- Rodapé AGPL único e legível nos temas claro/escuro (fallback `#boot-source` não é fixo e some no primeiro frame; `#root` pinta o tema).
+- Fixture determinística em `src/v3/nexus/fixture.ts` cobre todo o contrato N1 em desenvolvimento/testes (produção força `fixture=false`).
+- **Fora desta fase (aguardando liberação do CTO):** build web, testes/typecheck/lint no host e capturas 390x844/1440x900 claro/escuro.
 
 ## Desenvolvimento
 

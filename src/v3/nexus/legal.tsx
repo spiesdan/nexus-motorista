@@ -1,7 +1,7 @@
 /**
  * Rodapé legal white-label: controlador/DPO/política/termos vêm do config
- * público. O link literal "Código-fonte (AGPL)" fica sempre visível, inclusive
- * sem login (oferta de código-fonte da AGPL-3.0-or-later).
+ * público. O link da oferta AGPL fica sempre visível, inclusive sem login
+ * (oferta de código-fonte da AGPL-3.0-or-later).
  */
 import React from 'react';
 import type { NexusRuntimeConfig } from '../config/runtime';

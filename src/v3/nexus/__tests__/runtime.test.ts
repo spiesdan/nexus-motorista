@@ -1,9 +1,9 @@
 import { DEFAULT_RUNTIME_CONFIG, parseRuntimeConfig, NEXUS_BFF_BASE, NEXUS_RUNTIME_CONFIG_PATH, NEXUS_SOURCE_URL } from '../../config/runtime';
 
 describe('runtime config do motorista', () => {
-    it('aponta o config para o BFF real da main', () => {
-        expect(NEXUS_BFF_BASE).toBe('/api/v1/motorista-app');
-        expect(NEXUS_RUNTIME_CONFIG_PATH).toBe('/api/v1/motorista-app/config');
+    it('aponta o config para o BFF do #1393 em /api/v1/expedicao/motorista-app', () => {
+        expect(NEXUS_BFF_BASE).toBe('/api/v1/expedicao/motorista-app');
+        expect(NEXUS_RUNTIME_CONFIG_PATH).toBe('/api/v1/expedicao/motorista-app/config');
     });
 
     it('normaliza envelope {data} e mantém white-label/controlador', () => {

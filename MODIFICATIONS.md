@@ -22,6 +22,14 @@ the upstream base.
 - **Deploy estático:** `Dockerfile` multi-stage (build → Caddy), `deploy/Caddyfile` com CSP estrita (sem `unsafe-eval`, `connect-src 'self'`, `frame-ancestors 'none'`, XCTO, Referrer-Policy, Permissions-Policy), cache `no-store` no HTML e `immutable` só em assets com hash; sem CORS aberto.
 - **Documentação:** `README.md`, `UPSTREAM.md`, `NOTICE`, `THIRD_PARTY_NOTICES`, `MODIFICATIONS.md`, `docs/web.md`, `docs/licencas.md`, `docs/modificacoes-nexus.md`, `.env.example` sem segredos.
 
+## Nexus modifications (PR-B — jornadas N1 e rodapé)
+
+- **BFF do motorista (`/api/v1/expedicao/motorista-app/**`, PR #1393):** endpoints, runtime config, cliente HTTP (`src/v3/nexus/api.ts`, `endpoints.ts`, `contract.ts`) e fixture determinística migrados para o novo prefixo; envelope `{data}/{error}`, `credentials: 'omit'`, `cache: 'no-store'` e `Idempotency-Key` em toda mutação.
+- **Telas N1 (`src/v3/nexus/**`):** Turno, Minhas entregas (Ativas/Histórico), detalhe da carga com rota/paradas em SVG, confirmação de versão publicada CAS/409, parada com Cheguei, Entregue (foto opcional online re-codificada em JPEG até 1600 px sem EXIF/GPS), Devolver e Não entregue com os 6 motivos do Nexus, ciência de aviso do primeiro login, fila offline durável por motorista com retry idempotente e GPS somente em carga `em_rota` com ativação explícita e sem segundo plano.
+- **Rodapé AGPL:** um único link "Código-fonte (AGPL)" no rodapé React; fallback `#boot-source` de pré-boot não é mais fixo e é removido no primeiro frame; `#root`, `.nexus-app` e `.nexus-legal` usam tokens de tema com contraste AA claro/escuro.
+- **Privacidade:** credencial `ndm_` só em memória/`sessionStorage`; fila offline em `localStorage` sem token/segredo, escopada por driver e limpa no logout; ack local de aviso em `sessionStorage` limpo no logout/encerramento; caches e stores limpos na saída.
+- **Testes e docs:** testes focados em `src/v3/nexus/__tests__/` (fixture/contrato, cliente HTTP, fila offline, ciência de aviso, rodapé/regressão visual) e `docs/web.md`, `README.md`, `docs/modificacoes-nexus.md` atualizados. Build, typecheck/lint e capturas ficam para a janela liberada após o G2.
+
 ## Diff stat da base limpa até este head
 
 Resumo de `git diff 31b7695..HEAD --stat` (estado no PR-A, antes do commit que atualiza este arquivo): `511 files changed, 2561 insertions(+), 40340 deletions(-)`.
