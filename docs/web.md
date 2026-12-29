@@ -49,6 +49,11 @@ render (tema/tokens do Navigator).
 
 ## Jornadas N1 (PR-B)
 
+Divisão em drafts no fork: o PR-B1 (#14, branch `feat/motorista-pr-b1-rodape`)
+entrega o rodapé AGPL único com contraste claro/escuro; o PR-B2 (#13, branch
+`feat/motorista-pr-b-n1`) empilha as jornadas N1 sobre o PR-B1, mantendo o PR
+#12 congelado em `65c0dd26`.
+
 - **Ciência de aviso:** no primeiro login por sessão, `NoticeGate` mostra o
   contexto do controlador/DPO, a retenção técnica e os links de privacidade/termos
   e envia `POST /api/v1/expedicao/motorista-app/avisos/ciencia` com
