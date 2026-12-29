@@ -1,8 +1,10 @@
 # Build web do app do motorista (Nexus)
 
 Este fork entrega o app web em `/motorista/` (same-origin com o Nexus), falando
-somente com `/api/v1/motorista-app/**`. Sem árvore nativa, sem OTP/SMS, sem
-signup/join, sem chamada direta à zona/Fleetbase.
+**somente** com o BFF do motorista em `/api/v1/expedicao/motorista-app/**`
+(PR #1393). O prefixo antigo `/api/v1/motorista-app/**` continua no Nexus só
+para o fork legado; o app novo não fala o prefixo antigo. Sem árvore nativa, sem
+OTP/SMS, sem signup/join, sem chamada direta à zona/Fleetbase.
 
 ## Comandos
 
@@ -13,6 +15,7 @@ yarn typecheck
 yarn lint
 yarn test --ci --runInBand src/v3/nexus
 yarn web:build --env publicPath=/motorista/
+node scripts/check-secrets.mjs
 node scripts/check-secrets.mjs --dist
 node scripts/check-brand.mjs
 node scripts/check-licenses.mjs
@@ -28,13 +31,15 @@ ver `MODIFICATIONS.md`.
 
 ## Runtime config e white-label
 
-`GET /api/v1/motorista-app/config` é público, same-origin, sem segredo (rota do BFF do motorista já na main do Nexus, `app/api/v1/motorista-app/config/route.ts`). O app lê e normaliza (`src/v3/config/runtime.ts`) apenas:
+`GET /api/v1/expedicao/motorista-app/config` é público, same-origin, sem
+segredo (fachada do BFF do motorista, PR #1393). O app lê e normaliza
+(`src/v3/config/runtime.ts`) apenas:
 
 - `branding { name, logo_url?, primary? }`
 - `controller { name, cnpj?, dpo_email?, dpo_name?, contact_channel?, privacy_url?, terms_url?, support_url? }`
 - `maps { provider?, browser_key?, fallback_tiles? { light, dark } }`
 - `source { url?, version?, commit? }` -> normalizado como `app { name, version?, commit?, source_url }`
-- `aviso { versao, hash, retencao? }` (opcional; ciência de aviso entra no PR-B)
+- `aviso { versao, hash, retencao? }` (versão validada pelo Jurídico em 26/12/2026)
 - `api_base` (sempre vazio = same-origin) e `fixture` (só vale em `__DEV__`)
 
 Sem controlador configurado, o rodapé mostra "Controlador não configurado pela
@@ -42,36 +47,75 @@ instalação" — nunca inventa controlador/DPO. Links só são renderizados se 
 `http(s)`. A marca do tenant vira `setRuntimeBranding(...)` antes do primeiro
 render (tema/tokens do Navigator).
 
-## Sessão e privacidade
+## Jornadas N1 (PR-B)
 
-- `POST /api/v1/motorista-app/drivers/login` emite `ndm_` (TTL 12 h/teto 24 h no
-  servidor). O cliente valida o formato `ndm_<8hex>_<43 base64url>` e o teto de 24 h.
-- A credencial vive só em memória e `sessionStorage` (`nexus.motorista.credencial.v1`);
-  nunca `localStorage`, cookie, URL/query ou log. Recarregar a aba mantém a
-  sessão; fechar a aba limpa.
-- Logout: `POST /api/v1/motorista-app/drivers/logout` (best effort) + limpeza de
-  credencial, fila offline, caches de resposta, orderStore e manifestStore.
-- 401/403 no adapter pausam a fila (itens ficam pendentes, escopados ao mesmo
-  motorista) e levam ao login.
-- GPS e rastreamento não existem no PR-A; entram no PR-B só com carga em rota,
-  com app aberto (sem background).
+- **Ciência de aviso:** no primeiro login por sessão, `NoticeGate` mostra o
+  contexto do controlador/DPO, a retenção técnica e os links de privacidade/termos
+  e envia `POST /api/v1/expedicao/motorista-app/avisos/ciencia` com
+  `{ versao, hash, ocorrido_em }` e `Idempotency-Key`. É ciência técnica, não
+  consentimento. O ack local fica em `sessionStorage` por motorista/versão/hash e
+  é limpo no logout/encerramento de sessão.
+- **Turno e Minhas entregas:** `GET drivers/:driverId/manifests` alimenta a carga
+  ativa (em rota tem prioridade; montando aparece quando não há rota) e as abas
+  Ativas/Histórico, com progresso, pendentes, paradas e veículo.
+- **Detalhe, rota e paradas:** `GET manifests/:id` + `GET manifests/:id/route`;
+  mapa esquemático em SVG da geometria salva (sem tiles externos), paradas
+  numeradas com endereço/itens/pedidos e histórico de pedidos finalizados.
+- **Versão publicada (CAS/409):** `POST manifests/:id/route/confirm` envia
+  `{ versao: manifest.revision }` com `Idempotency-Key`; se a transportadora
+  publicar outra versão, o BFF responde 409 `state_conflict`, o app atualiza
+  carga/rota e pede nova confirmação.
+- **Cheguei:** `PATCH manifest-stops/:stopId` com `{ status: "arrived", ocorrido_em }`.
+- **Entregue:** `POST orders/:orderId/update-activity` `{ activity: "entregue" }`;
+  foto é opcional e só online: o arquivo é reduzido para até 1600 px e
+  re-codificado em JPEG no canvas (remove EXIF/GPS), enviado em base64 sem data
+  URI em `POST orders/:orderId/capture-photo`, e o `proof_id` vai na atividade.
+  Sem foto, a entrega entra na fila offline se faltar sinal.
+- **Devolver / Não entregue:** `POST orders/:orderId/fail` (devolução) e
+  `POST orders/:orderId/update-activity` `{ activity: "devolvido", motivo }`
+  (não entregue), ambos com um dos **6 motivos** do Nexus
+  (`cliente_ausente`, `endereco_incorreto`, `recusado`,
+  `estabelecimento_fechado`, `problema_no_pedido`, `outro`).
+- **Histórico:** filtro de cargas concluídas em Minhas entregas e pedidos
+  finalizados dentro da parada; nada de ação em carga fora de `em_rota` (o BFF
+  também responde 409).
+- **Fila offline:** `src/v3/nexus/offlineQueue.ts` guarda em `localStorage`
+  mutações sem foto com a mesma `Idempotency-Key` desde o enfileiramento,
+  envia em ordem, pausa em 401/403 preservando os itens do mesmo motorista,
+  marca 4xx permanentes como falha e oferece retry/remover no `QueuePanel`.
+  Itens de outro motorista (`stranded`) não são enviados. Logout limpa a fila.
+- **GPS só em rota:** `GpsControl` só aparece no detalhe de carga `em_rota`,
+  exige ativação explícita, usa `watchPosition` com o app aberto (sem segundo
+  plano), para ao sair/trocar de carga/ocultar a aba e envia amostras para
+  `POST drivers/:driverId/track` com `shipment_id` da carga ativa e
+  `Idempotency-Key` (também entram na fila se faltar sinal).
+- **Rodapé AGPL:** um único link literal "Código-fonte (AGPL)" no `LegalFooter`
+  (o fallback estático de pré-boot `#boot-source` não é fixo e é removido no
+  primeiro frame do React); `#root` e `.nexus-app` usam os tokens de tema, com
+  contraste AA no claro e no escuro.
 
-## Contrato BFF do motorista (D-24)
+## Contrato BFF do motorista (D-24 / #1393)
 
 | Uso | Caminho |
 |---|---|
-| Config público | `GET /api/v1/motorista-app/config` |
-| Login | `POST /api/v1/motorista-app/drivers/login` |
-| Logout | `POST /api/v1/motorista-app/drivers/logout` |
-| Motorista/org | `GET /api/v1/motorista-app/drivers/me` |
+| Config público | `GET /api/v1/expedicao/motorista-app/config` |
+| Login | `POST /api/v1/expedicao/motorista-app/drivers/login` |
+| Logout | `POST /api/v1/expedicao/motorista-app/drivers/logout` |
+| Motorista/org | `GET /api/v1/expedicao/motorista-app/drivers/me` |
+| Ciência de aviso | `POST /api/v1/expedicao/motorista-app/avisos/ciencia` |
+| Minhas cargas | `GET /api/v1/expedicao/motorista-app/drivers/:driverId/manifests` |
+| Detalhe / rota | `GET /api/v1/expedicao/motorista-app/manifests/:id`, `.../:id/route` |
+| Confirmar versão | `POST /api/v1/expedicao/motorista-app/manifests/:id/route/confirm` |
+| Cheguei | `PATCH /api/v1/expedicao/motorista-app/manifest-stops/:stopId` |
+| Pedido | `GET orders`, `GET orders/:orderId`, `POST .../update-activity`, `POST .../fail`, `POST .../capture-photo`, `GET .../proofs` |
+| GPS em rota | `POST /api/v1/expedicao/motorista-app/drivers/:driverId/track` |
 
 O login envia `{ email, password }` e recebe `{ data: { token, token_type, expires_at, driver, organization } }`;
-login válido responde 201. O app fala direto com o BFF do motorista já presente na main do
-Nexus (`app/api/v1/motorista-app/**`, prefixo liberado na borda e guard `ndm_` em cada
-rota), sem depender do PR #1393 nem de shim no ingresso.
+login válido responde 201. O bearer `ndm_` vai só no header Authorization e vive
+em memória/`sessionStorage` do app.
 
-A fixture `src/v3/nexus/fixture.ts` responde os mesmos caminhos atrás do mesmo fetch,
-**somente** quando `config.fixture === true` e `__DEV__` (produção força
+A fixture `src/v3/nexus/fixture.ts` responde os mesmos caminhos atrás do mesmo
+fetch, **somente** quando `config.fixture === true` e `__DEV__` (produção força
 `fixture=false`); dados sintéticos.
 
 ## Segurança do host estático
@@ -89,21 +133,32 @@ A fixture `src/v3/nexus/fixture.ts` responde os mesmos caminhos atrás do mesmo 
 - Sem `Access-Control-Allow-Origin: *`. Cache `no-store` em HTML/fallback SPA;
   `immutable` apenas em assets com hash de 8+ hex no nome.
 
-## Não medido / limites do PR-A
+## Privacidade e limites do PR-B
 
-- Jornadas N1 completas ficam para o PR-B; o shell autenticado do PR-A é mínimo.
-- Sem iPhone físico/Safari real; capturas em Chromium/WebKit headless.
-- Sem staging integrado: a evidência usa servidor local com BFF sintético same-origin.
-- Testes upstream fora do recorte focado (`src/v3/nexus` e `src/v3/__tests__`)
-  não foram reexecutados após a poda da árvore v2.
+- A credencial `ndm_` vive só em memória e `sessionStorage`
+  (`nexus.motorista.credencial.v1`); nunca `localStorage`, cookie, URL/query ou
+  log. Sem refresh silencioso: expirou (expires_at) ou o BFF respondeu 401/403,
+  a credencial sai e o app volta ao login com aviso.
+- A fila offline usa `localStorage` (`nexus.motorista.fila.v1`) só com método,
+  caminho, corpo operacional (sem token/segredo), label, tentativas e ownerId
+  (driver id do token). É limpa no logout; em 401/403 fica pausada e escopada ao
+  mesmo motorista.
+- Logout limpa credencial, fila, caches de resposta, `orderStore`,
+  `manifestStore` e os acks locais de aviso.
+- Não medido no PR-B: iPhone físico/Safari real; capturas 390x844 e 1440x900
+  claro/escuro e execução de build/testes ficam para a janela liberada pelo CTO
+  (pós-G2); staging real depende do merge/deploy do #1393; o `capture-photo` do
+  servidor ainda não reaplica a limpeza de EXIF/GPS (hardening declarado no
+  contrato do Nexus; o cliente já remove).
+- Testes upstream fora do recorte focado (`src/v3/nexus`) não foram
+  reexecutados após a poda da árvore v2.
 
 ## Publicação no staging (b8) sem tocar produção
 
-O artefato é a build estática de `dist/` (348 KB no head do PR-A) ou a imagem
-Docker construída pelo `Dockerfile` (`caddy:2.10-alpine`, porta `8080`, rede
-interna do staging, sem egress). O `deploy/Caddyfile` já serve `/motorista/`
-com CSP/headers e fallback SPA; `GET /motorista` redireciona 308 para
-`/motorista/`.
+O artefato é a build estática de `dist/` ou a imagem Docker construída pelo
+`Dockerfile` (`caddy:2.10-alpine`, porta `8080`, rede interna do staging, sem
+egress). O `deploy/Caddyfile` já serve `/motorista/` com CSP/headers e fallback
+SPA; `GET /motorista` redireciona 308 para `/motorista/`.
 
 1. **Serviço estático:** `docker build -t nexus-motorista-web:<sha> .` e subir
    na rede interna do staging como `b8-motorista-web` (porta 8080, sem publicar
@@ -116,14 +171,13 @@ com CSP/headers e fallback SPA; `GET /motorista` redireciona 308 para
    handle @motorista { reverse_proxy b8-motorista-web:8080 }
    ```
    `/api/v1/**` continua indo para `app:3000`.
-3. **Rotas BFF na main do Nexus:** o app chama diretamente
-   `GET /api/v1/motorista-app/config`, `POST /api/v1/motorista-app/drivers/login`,
-   `GET /api/v1/motorista-app/drivers/me` e `POST /api/v1/motorista-app/drivers/logout`.
-   O prefixo `/api/v1/motorista-app/` já está liberado na borda e cada rota aplica
-   o guard `ndm_`; nenhum shim de Caddy é necessário e `/api/v1/**` continua indo
+3. **Rotas BFF na main do Nexus:** o app chama
+   `/api/v1/expedicao/motorista-app/**` (PR #1393). O prefixo exige o merge do
+   #1393 e o deploy correspondente no Nexus antes das jornadas N1 funcionarem de
+   ponta a ponta; nenhum shim de Caddy é necessário e `/api/v1/**` continua indo
    para `app:3000`.
 4. **Login sintético (Supabase Auth):** o app envia `{ email, password }` para
-   `POST /api/v1/motorista-app/drivers/login`; qualquer usuário
+   `POST /api/v1/expedicao/motorista-app/drivers/login`; qualquer usuário
    sintético `.invalid` com senha no Supabase Auth, `user_organizations.role =
    'motorista'`, vínculo ativo em `fleet_drivers` e organização ativa funciona,
    sem MFA. Refs no `runner.env` do b8 (arquivo 0600, fora de Shared/chat):

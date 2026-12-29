@@ -16,7 +16,7 @@ import {
     type StopManifesto,
     type StopOrder,
 } from './contract';
-import { MAX_FOTO_BYTES, validarArquivoFoto } from './photo';
+import { validarArquivoFoto } from './photo';
 
 export interface StopScreenProps {
     manifest: ManifestDetalhe | null;
