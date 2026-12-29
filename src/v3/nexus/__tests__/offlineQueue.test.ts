@@ -23,7 +23,9 @@ class FakeStorage implements Storage {
 }
 
 function novaFila(storage = new FakeStorage()) {
-    return { storage, queue: new OfflineQueue({ storageKey: 'fila.teste', storage }) };
+    const queue = new OfflineQueue({ storageKey: 'fila.teste', storage });
+    queue.setOwner('driver-a');
+    return { storage, queue };
 }
 
 describe('fila offline idempotente do app motorista', () => {
