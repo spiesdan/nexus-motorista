@@ -1,14 +1,15 @@
 /**
  * Runtime config público do app do motorista (white-label/LGPD).
  *
- * Vem de `GET /api/v1/motorista-app/config` (same-origin, sem segredo, sem
- * token; BFF do motorista na main do Nexus). Em desenvolvimento, o mesmo fetch
- * aceita a fixture determinística (ver `fixture.ts`), atrás do mesmo caminho.
+ * Vem de `GET /api/v1/expedicao/motorista-app/config` (same-origin, sem segredo,
+ * sem token; BFF do motorista do Nexus #1393). Em desenvolvimento, o mesmo
+ * fetch aceita a fixture determinística (ver `fixture.ts`), atrás do mesmo
+ * caminho.
  *
  * Allowlist fechada: nada de token/segredo/chave privada. Chave pública de
  * mapa, quando existir, é restrita por domínio e vem só daqui.
  */
-export const NEXUS_BFF_BASE = '/api/v1/motorista-app';
+export const NEXUS_BFF_BASE = '/api/v1/expedicao/motorista-app';
 export const NEXUS_RUNTIME_CONFIG_PATH = `${NEXUS_BFF_BASE}/config`;
 export const NEXUS_SOURCE_URL = 'https://github.com/spiesdan/nexus-motorista';
 

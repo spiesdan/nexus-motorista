@@ -1,16 +1,21 @@
 /**
- * Shell mínimo Nexus (PR-A) sobre a base limpa v3.0.10.
+ * App do motorista Nexus (PR-B) sobre a base limpa v3.0.10.
  *
- * PR-A entrega a base web same-origin `/motorista/`: login do motorista via
- * BFF (`ndm_` só em memória/sessionStorage), white-label/LGPD vindos do config
- * público e oferta de código-fonte AGPL visível sem login. As jornadas N1
- * (turno, entregas, rota, ações, fila offline, GPS em rota) entram no PR-B.
+ * Fala somente o BFF do motorista em `/api/v1/expedicao/motorista-app/**`
+ * (PR #1393): `ndm_` só em memória/sessionStorage, envelope `{ data }`,
+ * white-label/LGPD vindos do config público e oferta "Código-fonte (AGPL)"
+ * única no rodapé. As jornadas N1 (turno, Minhas entregas, rota/paradas,
+ * ações, ciência de aviso, fila offline e GPS só em rota) vivem neste shell.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { NexusRuntimeConfig } from '../config/runtime';
 import { clearCredential, describeSignedOut, readCredential, saveCredential, type NexusCredential, type NexusSignedOutReason } from '../session/nexusSession';
 import { MOTORISTA_ENDPOINTS } from './endpoints';
 import { LegalFooter } from './legal';
+import { ApiError, loginMotorista, obterManifestos } from './api';
+import type { ManifestResumo } from './contract';
+import { ShiftScreen } from './ShiftScreen';
+import { DeliveriesScreen } from './DeliveriesScreen';
 import { mutationQueue } from '../api/queue';
 import { clearResponseCache } from '../data/responseCache';
 import { orderStore } from '../data/orderStore';
@@ -18,6 +23,8 @@ import { manifestStore } from '../data/manifestStore';
 
 const NDM_RE = /^ndm_[0-9a-f]{8}_[A-Za-z0-9_-]{43}$/;
 const MAX_TTL_MS = 24 * 60 * 60 * 1000;
+
+type View = 'turno' | 'entregas' | 'historico' | 'detalhe';
 
 function isCredential(value: unknown): value is NexusCredential {
     if (!value || typeof value !== 'object') return false;
@@ -30,23 +37,10 @@ function isCredential(value: unknown): value is NexusCredential {
     return true;
 }
 
-async function readError(response: Response): Promise<{ code?: string; message?: string }> {
-    try {
-        const json = (await response.json()) as { error?: { code?: string; message?: string } };
-        return json?.error ?? {};
-    } catch {
-        return {};
-    }
-}
-
-function formatExpiry(iso: string): string {
-    const d = new Date(iso);
-    if (!Number.isFinite(d.getTime())) return '';
-    try {
-        return d.toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    } catch {
-        return d.toISOString();
-    }
+function mensagemDeErro(err: unknown, padrao: string): string {
+    if (err instanceof ApiError) return err.message || padrao;
+    if (err instanceof Error) return err.message || padrao;
+    return padrao;
 }
 
 export interface NexusAppProps {
@@ -57,6 +51,13 @@ export function NexusApp({ config }: NexusAppProps) {
     const [credential, setCredential] = useState<NexusCredential | null>(() => readCredential());
     const [reason, setReason] = useState<NexusSignedOutReason>(null);
     const [theme, setTheme] = useState<'system' | 'light' | 'dark'>('system');
+    const [view, setView] = useState<View>('turno');
+    const [filtroEntregas, setFiltroEntregas] = useState<'ativas' | 'historico'>('ativas');
+    const [manifests, setManifests] = useState<ManifestResumo[]>([]);
+    const [loadingManifests, setLoadingManifests] = useState(false);
+    const [manifestsError, setManifestsError] = useState<string | null>(null);
+    const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
+    const viewAntesDetalhe = useRef<View>('turno');
 
     useEffect(() => {
         if (typeof document === 'undefined') return;
@@ -70,33 +71,87 @@ export function NexusApp({ config }: NexusAppProps) {
         }
     }, [config.branding.name]);
 
-    const signIn = useCallback(async (email: string, password: string): Promise<void> => {
-        let response: Response;
+    const encerrarSessaoLocal = useCallback((why: NexusSignedOutReason) => {
+        clearCredential();
+        clearResponseCache();
+        orderStore.clear();
+        manifestStore.clear();
+        setCredential(null);
+        setManifests([]);
+        setManifestsError(null);
+        setSelectedManifestId(null);
+        setView('turno');
+        setReason(why);
+    }, []);
+
+    const trataErroDeSessao = useCallback(
+        (err: unknown): boolean => {
+            if (!(err instanceof ApiError)) return false;
+            if (err.status === 401) {
+                mutationQueue.pause();
+                encerrarSessaoLocal('expirada');
+                return true;
+            }
+            if (err.status === 403) {
+                mutationQueue.pause();
+                encerrarSessaoLocal('revogada');
+                return true;
+            }
+            return false;
+        },
+        [encerrarSessaoLocal]
+    );
+
+    const loadManifests = useCallback(async () => {
+        const current = readCredential() ?? credential;
+        const driverId = current?.driver?.id;
+        if (!current || !driverId) return;
+        setLoadingManifests(true);
+        setManifestsError(null);
         try {
-            response = await fetch(MOTORISTA_ENDPOINTS.login, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                credentials: 'omit',
-                cache: 'no-store',
-                body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-            });
-        } catch {
+            const { itens } = await obterManifestos(current.token, driverId, { pagina: 1, limite: 30 });
+            setManifests(itens);
+        } catch (err) {
+            if (trataErroDeSessao(err)) return;
+            setManifestsError(mensagemDeErro(err, 'Não foi possível carregar suas cargas agora. Tente novamente.'));
+        } finally {
+            setLoadingManifests(false);
+        }
+    }, [credential, trataErroDeSessao]);
+
+    useEffect(() => {
+        if (!credential?.driver?.id) return;
+        void loadManifests();
+        const refresh = setInterval(() => void loadManifests(), 60_000);
+        return () => clearInterval(refresh);
+    }, [credential?.driver?.id, loadManifests]);
+
+    useEffect(() => {
+        if (!credential) return;
+        const timer = setInterval(() => {
+            const exp = Date.parse(credential.expires_at);
+            if (!Number.isFinite(exp) || exp <= Date.now()) {
+                mutationQueue.pause();
+                encerrarSessaoLocal('expirada');
+            }
+        }, 15_000);
+        return () => clearInterval(timer);
+    }, [credential, encerrarSessaoLocal]);
+
+    const signIn = useCallback(async (email: string, password: string): Promise<void> => {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             throw new Error('Sem conexão com o servidor. Verifique a rede e tente novamente.');
         }
-        if (!response.ok) {
-            const err = await readError(response);
-            if (response.status === 401 || response.status === 422) {
-                throw new Error(err.message || 'E-mail ou senha inválidos.');
-            }
-            throw new Error(err.message || 'Não foi possível entrar agora. Tente novamente.');
-        }
-        let payload: { data?: { token?: string; expires_at?: string; driver?: NexusCredential['driver']; organization?: NexusCredential['organization'] } };
+        let data;
         try {
-            payload = await response.json();
-        } catch {
-            throw new Error('Resposta inválida do servidor.');
+            data = await loginMotorista(email, password);
+        } catch (err) {
+            if (err instanceof ApiError) {
+                if (err.status === 401 || err.status === 422) throw new Error(err.message || 'E-mail ou senha inválidos.');
+                throw new Error(err.message || 'Não foi possível entrar agora. Tente novamente.');
+            }
+            throw new Error('Sem conexão com o servidor. Verifique a rede e tente novamente.');
         }
-        const data = payload?.data;
         const candidate = data ? { token: data.token, expires_at: data.expires_at, driver: data.driver, organization: data.organization } : null;
         if (!isCredential(candidate)) {
             throw new Error('Sessão inválida recebida do servidor.');
@@ -105,6 +160,10 @@ export function NexusApp({ config }: NexusAppProps) {
         mutationQueue.resume();
         setReason(null);
         setCredential(saved);
+        setView('turno');
+        setManifests([]);
+        setManifestsError(null);
+        setSelectedManifestId(null);
     }, []);
 
     const signOut = useCallback(async (): Promise<void> => {
@@ -121,24 +180,27 @@ export function NexusApp({ config }: NexusAppProps) {
                 // Logout local segue mesmo se o servidor não responder.
             }
         }
-        clearCredential();
         mutationQueue.clear();
-        clearResponseCache();
-        orderStore.clear();
-        manifestStore.clear();
-        setCredential(null);
-        setReason('logout');
-    }, [credential?.token]);
+        encerrarSessaoLocal('logout');
+    }, [credential?.token, encerrarSessaoLocal]);
 
-    const expire = useCallback(() => {
-        clearCredential();
-        // Fila continua escopada ao motorista (pausada); só credencial/caches efêmeros saem.
-        clearResponseCache();
-        setCredential(null);
-        setReason('expirada');
+    const abrirManifesto = useCallback(
+        (id: string) => {
+            if (view !== 'detalhe') viewAntesDetalhe.current = view;
+            setSelectedManifestId(id);
+            setView('detalhe');
+        },
+        [view]
+    );
+
+    const voltarDoDetalhe = useCallback(() => {
+        setView(viewAntesDetalhe.current === 'detalhe' ? 'turno' : viewAntesDetalhe.current);
+        setSelectedManifestId(null);
     }, []);
 
     const notice = useMemo(() => describeSignedOut(reason), [reason]);
+    const timezone = credential?.organization?.timezone ?? null;
+    const selectedManifest = useMemo(() => manifests.find((m) => m.id === selectedManifestId) ?? null, [manifests, selectedManifestId]);
 
     return (
         <div className="nexus-app" data-testid="nexus-app">
@@ -147,44 +209,113 @@ export function NexusApp({ config }: NexusAppProps) {
                     {config.branding.logo_url ? <img src={config.branding.logo_url} alt="" height={28} /> : null}
                     <span className="nexus-brand-name">{config.branding.name}</span>
                 </div>
-                <button
-                    type="button"
-                    className="nexus-theme-toggle"
-                    onClick={() => setTheme((t) => (t === 'system' ? 'dark' : t === 'dark' ? 'light' : 'system'))}
-                    aria-label={`Tema: ${theme === 'system' ? 'sistema' : theme === 'dark' ? 'escuro' : 'claro'}. Alternar tema.`}
-                    data-testid="theme-toggle"
-                >
-                    Tema
-                </button>
+                <div className="nexus-topbar-acoes">
+                    <button
+                        type="button"
+                        className="nexus-theme-toggle"
+                        onClick={() => setTheme((t) => (t === 'system' ? 'dark' : t === 'dark' ? 'light' : 'system'))}
+                        aria-label={`Tema: ${theme === 'system' ? 'sistema' : theme === 'dark' ? 'escuro' : 'claro'}. Alternar tema.`}
+                        data-testid="theme-toggle"
+                    >
+                        Tema
+                    </button>
+                    {credential ? (
+                        <button type="button" className="nexus-theme-toggle" onClick={() => void signOut()} data-testid="sign-out">
+                            Sair
+                        </button>
+                    ) : null}
+                </div>
             </header>
+
+            {credential ? (
+                <nav className="nexus-nav" aria-label="Navegação principal">
+                    <button
+                        type="button"
+                        className={view === 'turno' || view === 'detalhe' ? 'nexus-nav-item ativo' : 'nexus-nav-item'}
+                        aria-current={view === 'turno' ? 'page' : undefined}
+                        onClick={() => {
+                            setSelectedManifestId(null);
+                            setView('turno');
+                        }}
+                        data-testid="nav-turno"
+                    >
+                        Turno
+                    </button>
+                    <button
+                        type="button"
+                        className={view === 'entregas' ? 'nexus-nav-item ativo' : 'nexus-nav-item'}
+                        aria-current={view === 'entregas' ? 'page' : undefined}
+                        onClick={() => {
+                            setFiltroEntregas('ativas');
+                            setSelectedManifestId(null);
+                            setView('entregas');
+                        }}
+                        data-testid="nav-entregas"
+                    >
+                        Entregas
+                    </button>
+                    <button
+                        type="button"
+                        className={view === 'historico' ? 'nexus-nav-item ativo' : 'nexus-nav-item'}
+                        aria-current={view === 'historico' ? 'page' : undefined}
+                        onClick={() => {
+                            setFiltroEntregas('historico');
+                            setSelectedManifestId(null);
+                            setView('historico');
+                        }}
+                        data-testid="nav-historico"
+                    >
+                        Histórico
+                    </button>
+                </nav>
+            ) : null}
 
             <main className="nexus-main">
                 {credential ? (
-                    <section className="nexus-card" aria-labelledby="nexus-home-title" data-testid="nexus-home">
-                        <h1 id="nexus-home-title">Turno</h1>
-                        <p className="nexus-muted">
-                            {credential.driver?.nome ? `Olá, ${credential.driver.nome}.` : 'Sessão do motorista ativa.'}
-                            {credential.organization?.nome ? ` Organização: ${credential.organization.nome}.` : ''}
-                        </p>
-                        <p className="nexus-muted" data-testid="session-expiry">
-                            Sessão válida até {formatExpiry(credential.expires_at)}.
-                        </p>
-                        <div className="nexus-placeholder" role="status">
-                            <strong>Minhas entregas e rota</strong>
-                            <p>
-                                As jornadas de turno, entregas, rota e ações chegam no próximo lote (PR-B) falando somente com o BFF
-                                <code> /api/v1/motorista-app/**</code>.
-                            </p>
-                        </div>
-                        <div className="nexus-actions">
-                            <button type="button" className="nexus-button nexus-button-secondary" onClick={() => void signOut()} data-testid="sign-out">
-                                Sair
-                            </button>
-                            <button type="button" className="nexus-button nexus-button-ghost" onClick={expire} data-testid="simulate-expire">
-                                Encerrar sessão local
-                            </button>
-                        </div>
-                    </section>
+                    view === 'detalhe' && selectedManifestId ? (
+                        <section className="nexus-card" data-testid="manifest-placeholder">
+                            <h1>Carga {selectedManifest ? String(selectedManifest.numero).padStart(3, '0') : ''}</h1>
+                            <p className="nexus-muted">Abrindo rota e paradas…</p>
+                            <div className="nexus-actions">
+                                <button type="button" className="nexus-button nexus-button-secondary" onClick={voltarDoDetalhe}>
+                                    Voltar
+                                </button>
+                            </div>
+                        </section>
+                    ) : view === 'entregas' || view === 'historico' ? (
+                        <DeliveriesScreen
+                            key={view === 'historico' ? 'historico' : `entregas-${filtroEntregas}`}
+                            manifests={manifests}
+                            loading={loadingManifests}
+                            error={manifestsError}
+                            timezone={timezone}
+                            initialFilter={view === 'historico' ? 'historico' : filtroEntregas}
+                            onRefresh={() => void loadManifests()}
+                            onOpenManifest={abrirManifesto}
+                        />
+                    ) : (
+                        <ShiftScreen
+                            driverName={credential.driver?.nome}
+                            organizationName={credential.organization?.nome}
+                            timezone={timezone}
+                            expiresAt={credential.expires_at}
+                            manifests={manifests}
+                            loading={loadingManifests}
+                            error={manifestsError}
+                            onRefresh={() => void loadManifests()}
+                            onOpenManifest={abrirManifesto}
+                            onOpenDeliveries={() => {
+                                setFiltroEntregas('ativas');
+                                setSelectedManifestId(null);
+                                setView('entregas');
+                            }}
+                            onOpenHistory={() => {
+                                setFiltroEntregas('historico');
+                                setSelectedManifestId(null);
+                                setView('historico');
+                            }}
+                        />
+                    )
                 ) : (
                     <LoginScreen notice={notice} onSignIn={signIn} />
                 )}
@@ -232,9 +363,7 @@ function LoginScreen({
     return (
         <section className="nexus-card" aria-labelledby="nexus-login-title" data-testid="nexus-login">
             <h1 id="nexus-login-title">Entrar no app do motorista</h1>
-            <p className="nexus-muted">
-                Use o e-mail e a senha cadastrados pela sua transportadora. Não há cadastro nem login por SMS.
-            </p>
+            <p className="nexus-muted">Use o e-mail e a senha cadastrados pela sua transportadora. Não há cadastro nem login por SMS.</p>
             {notice ? (
                 <p className="nexus-banner nexus-banner-info" role="status" data-testid="login-notice">
                     {notice}
