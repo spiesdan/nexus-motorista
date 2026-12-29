@@ -129,6 +129,14 @@ export function rotuloStatusPedido(status: string): string {
     }
 }
 
+export function formatoStatusPedidoClasse(status: string): string {
+    if (status === 'entregue') return 'nexus-badge nexus-badge-ok';
+    if (status === 'devolvido') return 'nexus-badge nexus-badge-erro';
+    if (status === 'em_atendimento') return 'nexus-badge nexus-badge-info';
+    if (status === 'em_rota') return 'nexus-badge nexus-badge-info';
+    return 'nexus-badge nexus-badge-neutro';
+}
+
 export function rotuloStatusCarga(manifest: Pick<ManifestResumo, 'status' | 'status_carga'>): string {
     if (manifest.status_carga === 'em_rota') return 'Em rota';
     if (manifest.status_carga === 'montando') return 'Montando carga';

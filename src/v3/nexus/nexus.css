@@ -691,3 +691,76 @@ html body #root {
 .nexus-mapa-vazio p {
     margin: 0;
 }
+
+.nexus-sheet {
+    border-color: var(--nx-primary);
+    box-shadow: 0 4px 18px rgba(16, 24, 40, 0.16);
+}
+
+.nexus-sheet h2 {
+    margin: 0;
+}
+
+.nexus-motivos {
+    border: 0;
+    padding: 0;
+    margin: 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nexus-motivos legend {
+    font-weight: 700;
+    margin-bottom: 6px;
+    padding: 0;
+}
+
+.nexus-motivo-opcao {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--nx-border);
+    border-radius: 12px;
+    background: var(--nx-bg);
+    cursor: pointer;
+}
+
+.nexus-motivo-opcao input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--nx-primary);
+}
+
+.nexus-foto-preview {
+    margin: 10px 0;
+    padding: 12px;
+    border: 1px solid var(--nx-border);
+    border-radius: 12px;
+    background: var(--nx-bg);
+}
+
+.nexus-foto-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 180px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.nexus-pedido-card h3 {
+    font-size: 1rem;
+}
+
+input[type='file'] {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px;
+    border: 1px solid var(--nx-border);
+    border-radius: 10px;
+    background: var(--nx-bg);
+    color: var(--nx-text);
+    font: inherit;
+}

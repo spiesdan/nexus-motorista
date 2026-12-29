@@ -12,11 +12,24 @@ import type { NexusRuntimeConfig } from '../config/runtime';
 import { clearCredential, describeSignedOut, readCredential, saveCredential, type NexusCredential, type NexusSignedOutReason } from '../session/nexusSession';
 import { MOTORISTA_ENDPOINTS } from './endpoints';
 import { LegalFooter } from './legal';
-import { ApiError, confirmarVersaoDaRota, loginMotorista, obterManifesto, obterManifestos, obterRotaDoManifesto } from './api';
-import type { ManifestDetalhe, ManifestResumo, RotaManifesto } from './contract';
+import {
+    ApiError,
+    atualizarAtividadeDoPedido,
+    capturarFotoDoPedido,
+    confirmarVersaoDaRota,
+    loginMotorista,
+    marcarChegadaNaParada,
+    obterManifesto,
+    obterManifestos,
+    obterRotaDoManifesto,
+    registrarFalhaDoPedido,
+} from './api';
+import { ROTULO_MOTIVO, type ManifestDetalhe, type ManifestResumo, type MotivoDevolucao, type RotaManifesto } from './contract';
 import { ShiftScreen } from './ShiftScreen';
 import { DeliveriesScreen } from './DeliveriesScreen';
 import { ManifestScreen } from './ManifestScreen';
+import { StopScreen } from './StopScreen';
+import { prepararFotoBase64 } from './photo';
 import { mutationQueue } from '../api/queue';
 import { clearResponseCache } from '../data/responseCache';
 import { orderStore } from '../data/orderStore';
@@ -66,6 +79,10 @@ export function NexusApp({ config }: NexusAppProps) {
     const [confirmError, setConfirmError] = useState<string | null>(null);
     const [confirmOk, setConfirmOk] = useState<string | null>(null);
     const [stopSelecionadaId, setStopSelecionadaId] = useState<string | null>(null);
+    const [online, setOnline] = useState<boolean>(() => (typeof navigator === 'undefined' ? true : navigator.onLine !== false));
+    const [actionBusy, setActionBusy] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
+    const [actionOk, setActionOk] = useState<string | null>(null);
     const viewAntesDetalhe = useRef<View>('turno');
 
     useEffect(() => {
@@ -79,6 +96,18 @@ export function NexusApp({ config }: NexusAppProps) {
             document.title = config.branding.name;
         }
     }, [config.branding.name]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const ficouOnline = () => setOnline(true);
+        const ficouOffline = () => setOnline(false);
+        window.addEventListener('online', ficouOnline);
+        window.addEventListener('offline', ficouOffline);
+        return () => {
+            window.removeEventListener('online', ficouOnline);
+            window.removeEventListener('offline', ficouOffline);
+        };
+    }, []);
 
     const encerrarSessaoLocal = useCallback((why: NexusSignedOutReason) => {
         clearCredential();
@@ -94,6 +123,9 @@ export function NexusApp({ config }: NexusAppProps) {
         setConfirmError(null);
         setConfirmOk(null);
         setStopSelecionadaId(null);
+        setActionBusy(null);
+        setActionError(null);
+        setActionOk(null);
         setSelectedManifestId(null);
         setView('turno');
         setReason(why);
@@ -203,6 +235,146 @@ export function NexusApp({ config }: NexusAppProps) {
         }
     }, [credential, selectedManifestId, manifestDetalhe, carregarDetalhe, loadManifests, trataErroDeSessao]);
 
+    const registrarChegada = useCallback(
+        async (stopId: string): Promise<boolean> => {
+            const current = readCredential() ?? credential;
+            const manifestId = selectedManifestId;
+            if (!current || !manifestId) return false;
+            const chave = `chegada:${stopId}`;
+            setActionBusy(chave);
+            setActionError(null);
+            setActionOk(null);
+            try {
+                await marcarChegadaNaParada(current.token, stopId, { status: 'arrived', ocorrido_em: new Date().toISOString() });
+                setActionOk('Chegada registrada nesta parada.');
+                await carregarDetalhe(manifestId);
+                void loadManifests();
+                return true;
+            } catch (err) {
+                if (trataErroDeSessao(err)) return false;
+                if (err instanceof ApiError && err.status === 409) {
+                    setActionError('A carga não está mais em rota (409). Atualizamos os dados da carga.');
+                    await carregarDetalhe(manifestId);
+                    void loadManifests();
+                } else {
+                    setActionError(mensagemDeErro(err, 'Não foi possível registrar a chegada agora. Tente novamente.'));
+                }
+                return false;
+            } finally {
+                setActionBusy(null);
+            }
+        },
+        [credential, selectedManifestId, carregarDetalhe, loadManifests, trataErroDeSessao]
+    );
+
+    const entregarPedido = useCallback(
+        async (orderId: string, opts: { foto: File | null }): Promise<boolean> => {
+            const current = readCredential() ?? credential;
+            const manifestId = selectedManifestId;
+            if (!current || !manifestId) return false;
+            setActionError(null);
+            setActionOk(null);
+            try {
+                let proofId: string | undefined;
+                if (opts.foto) {
+                    if (!online) {
+                        setActionError('Sem conexão: a foto precisa de internet. Você pode entregar sem foto ou tentar quando o sinal voltar.');
+                        return false;
+                    }
+                    setActionBusy(`foto:${orderId}`);
+                    const base64 = await prepararFotoBase64(opts.foto);
+                    const prova = await capturarFotoDoPedido(current.token, orderId, { photo: base64 });
+                    proofId = typeof prova.id === 'string' ? prova.id : undefined;
+                }
+                setActionBusy(`entregue:${orderId}`);
+                await atualizarAtividadeDoPedido(current.token, orderId, {
+                    activity: 'entregue',
+                    ocorrido_em: new Date().toISOString(),
+                    ...(proofId ? { proof_id: proofId } : {}),
+                });
+                setActionOk(opts.foto ? 'Entrega registrada com comprovante por foto.' : 'Entrega registrada sem foto.');
+                await carregarDetalhe(manifestId);
+                void loadManifests();
+                return true;
+            } catch (err) {
+                if (trataErroDeSessao(err)) return false;
+                if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
+                    setActionError(`${err.message || 'O estado da carga ou do pedido mudou.'} Atualizamos os dados; confira antes de tentar de novo.`);
+                    await carregarDetalhe(manifestId);
+                    void loadManifests();
+                } else {
+                    setActionError(mensagemDeErro(err, 'Não foi possível registrar a entrega agora. Tente novamente.'));
+                }
+                return false;
+            } finally {
+                setActionBusy(null);
+            }
+        },
+        [credential, selectedManifestId, online, carregarDetalhe, loadManifests, trataErroDeSessao]
+    );
+
+    const devolverPedido = useCallback(
+        async (orderId: string, motivo: MotivoDevolucao): Promise<boolean> => {
+            const current = readCredential() ?? credential;
+            const manifestId = selectedManifestId;
+            if (!current || !manifestId) return false;
+            setActionBusy(`devolver:${orderId}`);
+            setActionError(null);
+            setActionOk(null);
+            try {
+                await registrarFalhaDoPedido(current.token, orderId, { motivo, ocorrido_em: new Date().toISOString() });
+                setActionOk(`Pedido devolvido: ${ROTULO_MOTIVO[motivo]}.`);
+                await carregarDetalhe(manifestId);
+                void loadManifests();
+                return true;
+            } catch (err) {
+                if (trataErroDeSessao(err)) return false;
+                if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
+                    setActionError(`${err.message || 'O estado da carga ou do pedido mudou.'} Atualizamos os dados; confira antes de tentar de novo.`);
+                    await carregarDetalhe(manifestId);
+                    void loadManifests();
+                } else {
+                    setActionError(mensagemDeErro(err, 'Não foi possível registrar a devolução agora. Tente novamente.'));
+                }
+                return false;
+            } finally {
+                setActionBusy(null);
+            }
+        },
+        [credential, selectedManifestId, carregarDetalhe, loadManifests, trataErroDeSessao]
+    );
+
+    const naoEntreguePedido = useCallback(
+        async (orderId: string, motivo: MotivoDevolucao): Promise<boolean> => {
+            const current = readCredential() ?? credential;
+            const manifestId = selectedManifestId;
+            if (!current || !manifestId) return false;
+            setActionBusy(`nao_entregue:${orderId}`);
+            setActionError(null);
+            setActionOk(null);
+            try {
+                await atualizarAtividadeDoPedido(current.token, orderId, { activity: 'devolvido', motivo, ocorrido_em: new Date().toISOString() });
+                setActionOk(`Pedido marcado como não entregue: ${ROTULO_MOTIVO[motivo]}.`);
+                await carregarDetalhe(manifestId);
+                void loadManifests();
+                return true;
+            } catch (err) {
+                if (trataErroDeSessao(err)) return false;
+                if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
+                    setActionError(`${err.message || 'O estado da carga ou do pedido mudou.'} Atualizamos os dados; confira antes de tentar de novo.`);
+                    await carregarDetalhe(manifestId);
+                    void loadManifests();
+                } else {
+                    setActionError(mensagemDeErro(err, 'Não foi possível marcar o pedido como não entregue agora. Tente novamente.'));
+                }
+                return false;
+            } finally {
+                setActionBusy(null);
+            }
+        },
+        [credential, selectedManifestId, carregarDetalhe, loadManifests, trataErroDeSessao]
+    );
+
     useEffect(() => {
         if (!credential) return;
         const timer = setInterval(() => {
@@ -246,6 +418,9 @@ export function NexusApp({ config }: NexusAppProps) {
         setConfirmError(null);
         setConfirmOk(null);
         setStopSelecionadaId(null);
+        setActionBusy(null);
+        setActionError(null);
+        setActionOk(null);
         setSelectedManifestId(null);
     }, []);
 
@@ -277,6 +452,9 @@ export function NexusApp({ config }: NexusAppProps) {
             setConfirmError(null);
             setConfirmOk(null);
             setStopSelecionadaId(null);
+            setActionBusy(null);
+            setActionError(null);
+            setActionOk(null);
             setView('detalhe');
         },
         [view]
@@ -291,7 +469,15 @@ export function NexusApp({ config }: NexusAppProps) {
         setConfirmError(null);
         setConfirmOk(null);
         setStopSelecionadaId(null);
+        setActionBusy(null);
+        setActionError(null);
+        setActionOk(null);
     }, []);
+
+    const paradaSelecionada = useMemo(
+        () => (stopSelecionadaId && manifestDetalhe ? manifestDetalhe.stops.find((s) => s.id === stopSelecionadaId) ?? null : null),
+        [stopSelecionadaId, manifestDetalhe]
+    );
 
     const notice = useMemo(() => describeSignedOut(reason), [reason]);
     const timezone = credential?.organization?.timezone ?? null;
@@ -368,15 +554,24 @@ export function NexusApp({ config }: NexusAppProps) {
                 {credential ? (
                     view === 'detalhe' && selectedManifestId ? (
                         stopSelecionadaId ? (
-                            <section className="nexus-card" data-testid="stop-placeholder">
-                                <div className="nexus-row-between">
-                                    <h1>Parada</h1>
-                                    <button type="button" className="nexus-button nexus-button-ghost nexus-button-compact" onClick={() => setStopSelecionadaId(null)}>
-                                        ← Carga
-                                    </button>
-                                </div>
-                                <p className="nexus-muted">As ações de parada e pedido entram no próximo passo do PR-B.</p>
-                            </section>
+                            <StopScreen
+                                manifest={manifestDetalhe}
+                                stop={paradaSelecionada}
+                                online={online}
+                                busyAction={actionBusy}
+                                actionError={actionError}
+                                actionOk={actionOk}
+                                onBackToManifest={() => {
+                                    setStopSelecionadaId(null);
+                                    setActionError(null);
+                                    setActionOk(null);
+                                }}
+                                onRefresh={() => void carregarDetalhe(selectedManifestId)}
+                                onCheguei={registrarChegada}
+                                onEntregue={entregarPedido}
+                                onDevolver={devolverPedido}
+                                onNaoEntregue={naoEntreguePedido}
+                            />
                         ) : (
                             <ManifestScreen
                                 manifestId={selectedManifestId}
@@ -391,7 +586,11 @@ export function NexusApp({ config }: NexusAppProps) {
                                 onBack={voltarDoDetalhe}
                                 onRefresh={() => void carregarDetalhe(selectedManifestId)}
                                 onConfirmRoute={() => void confirmarRota()}
-                                onOpenStop={(stopId) => setStopSelecionadaId(stopId)}
+                                onOpenStop={(stopId) => {
+                                    setActionError(null);
+                                    setActionOk(null);
+                                    setStopSelecionadaId(stopId);
+                                }}
                             />
                         )
                     ) : view === 'entregas' || view === 'historico' ? (
