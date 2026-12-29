@@ -10,7 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { NexusRuntimeConfig } from '../config/runtime';
 import { clearCredential, describeSignedOut, readCredential, saveCredential, type NexusCredential, type NexusSignedOutReason } from '../session/nexusSession';
 import { MOTORISTA_ENDPOINTS } from './endpoints';
-import { LegalFooter, SourceOffer } from './legal';
+import { LegalFooter } from './legal';
 import { mutationQueue } from '../api/queue';
 import { clearResponseCache } from '../data/responseCache';
 import { orderStore } from '../data/orderStore';
@@ -283,9 +283,7 @@ function LoginScreen({
                     {busy ? 'Entrando…' : 'Entrar'}
                 </button>
             </form>
-            <p className="nexus-muted nexus-small">
-                Sua localização só é enviada enquanto houver uma carga em rota. <SourceOffer config={config} />
-            </p>
+            <p className="nexus-muted nexus-small">Sua localização só é enviada enquanto houver uma carga em rota.</p>
         </section>
     );
 }
