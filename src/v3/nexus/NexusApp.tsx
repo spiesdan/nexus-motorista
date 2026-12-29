@@ -1,5 +1,5 @@
 /**
- * Shell mínimo Nexus (PR-A) sobre a base limpa Navigator v3.0.10.
+ * Shell mínimo Nexus (PR-A) sobre a base limpa v3.0.10.
  *
  * PR-A entrega a base web same-origin `/motorista/`: login do motorista via
  * BFF (`ndm_` só em memória/sessionStorage), white-label/LGPD vindos do config
@@ -186,7 +186,7 @@ export function NexusApp({ config }: NexusAppProps) {
                         </div>
                     </section>
                 ) : (
-                    <LoginScreen config={config} notice={notice} onSignIn={signIn} />
+                    <LoginScreen notice={notice} onSignIn={signIn} />
                 )}
             </main>
 
@@ -196,11 +196,9 @@ export function NexusApp({ config }: NexusAppProps) {
 }
 
 function LoginScreen({
-    config,
     notice,
     onSignIn,
 }: {
-    config: NexusRuntimeConfig;
     notice: string | null;
     onSignIn: (email: string, password: string) => Promise<void>;
 }) {

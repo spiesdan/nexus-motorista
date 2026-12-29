@@ -79,7 +79,7 @@ a {
 }
 
 /*
- * O host web (web/global.css) nasceu para o frame de telefone do Navigator.
+ * O host web (web/global.css) nasceu para o frame de telefone da base anterior.
  * O app Nexus ocupa a largura toda (390 no celular, 1440 no desktop) e rola
  * no documento; o tema escuro precisa pintar o #root também (antes ficava
  * branco fixo e o rodapé claro sumia no branco).
