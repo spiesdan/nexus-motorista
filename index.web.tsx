@@ -28,6 +28,13 @@ async function boot(): Promise<void> {
     const rootElement = document.getElementById('root');
     if (rootElement) {
         createRoot(rootElement).render(<NexusApp config={config} />);
+        // O rodapé React é a fonte única do link "Código-fonte (AGPL)"; remove o fallback estático de pré-boot após o primeiro frame.
+        const removeBootOffer = () => document.getElementById('boot-source')?.remove();
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => requestAnimationFrame(removeBootOffer));
+        } else {
+            setTimeout(removeBootOffer, 0);
+        }
     }
 }
 

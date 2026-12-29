@@ -78,11 +78,45 @@ a {
     outline-offset: 2px;
 }
 
+/*
+ * O host web (web/global.css) nasceu para o frame de telefone da base anterior.
+ * O app Nexus ocupa a largura toda (390 no celular, 1440 no desktop) e rola
+ * no documento; o tema escuro precisa pintar o #root também (antes ficava
+ * branco fixo e o rodapé claro sumia no branco).
+ */
+html,
+body {
+    height: auto;
+    min-height: 100%;
+}
+
+body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--nx-bg);
+    color: var(--nx-text);
+}
+
+html body #root {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    overflow: visible;
+    background: var(--nx-bg);
+    box-shadow: none;
+}
+
 .nexus-app {
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;
+    background: var(--nx-bg);
+    color: var(--nx-text);
     padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
 }
 
@@ -277,10 +311,23 @@ a {
     width: 100%;
     max-width: 720px;
     margin: 0 auto;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--nx-border);
+    background: var(--nx-bg);
     color: var(--nx-muted);
     font-size: 0.85rem;
+}
+
+.nexus-legal a,
+.nexus-source {
+    color: var(--nx-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.nexus-legal a:hover,
+.nexus-source:hover {
+    text-decoration-thickness: 2px;
 }
 
 .nexus-legal p {
