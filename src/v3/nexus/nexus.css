@@ -764,3 +764,72 @@ input[type='file'] {
     color: var(--nx-text);
     font: inherit;
 }
+
+.nexus-fila {
+    margin-bottom: 16px;
+    border: 1px solid var(--nx-border);
+    border-radius: 12px;
+    background: var(--nx-surface);
+    overflow: hidden;
+}
+
+.nexus-fila-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 0;
+    background: var(--nx-warn-bg);
+    color: var(--nx-warn-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.nexus-fila-painel {
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--nx-border);
+}
+
+.nexus-fila-itens {
+    list-style: none;
+    margin: 10px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.nexus-fila-item {
+    padding: 10px 12px;
+    border: 1px solid var(--nx-border);
+    border-radius: 10px;
+    background: var(--nx-bg);
+}
+
+.nexus-fila-item p {
+    margin: 6px 0 0;
+}
+
+.nexus-aviso-lista {
+    margin: 12px 0;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nexus-aviso-lista li {
+    line-height: 1.4;
+}
+
+.nexus-gps {
+    border-color: var(--nx-info-text);
+}
+
+.nexus-gps h2 {
+    margin-top: 0;
+}

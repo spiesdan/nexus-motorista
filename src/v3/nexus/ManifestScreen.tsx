@@ -26,6 +26,7 @@ export interface ManifestScreenProps {
     confirming: boolean;
     confirmError: string | null;
     confirmOk: string | null;
+    gps?: React.ReactNode;
     onBack: () => void;
     onRefresh: () => void;
     onConfirmRoute: () => void;
@@ -54,6 +55,7 @@ export function ManifestScreen({
     confirming,
     confirmError,
     confirmOk,
+    gps,
     onBack,
     onRefresh,
     onConfirmRoute,
@@ -170,6 +172,8 @@ export function ManifestScreen({
                     ) : null}
                 </section>
             ) : null}
+
+            {manifest && gps ? gps : null}
 
             {manifest ? (
                 <section className="nexus-card" aria-labelledby="nexus-mapa-title">
