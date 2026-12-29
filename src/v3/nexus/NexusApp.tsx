@@ -12,10 +12,11 @@ import type { NexusRuntimeConfig } from '../config/runtime';
 import { clearCredential, describeSignedOut, readCredential, saveCredential, type NexusCredential, type NexusSignedOutReason } from '../session/nexusSession';
 import { MOTORISTA_ENDPOINTS } from './endpoints';
 import { LegalFooter } from './legal';
-import { ApiError, loginMotorista, obterManifestos } from './api';
-import type { ManifestResumo } from './contract';
+import { ApiError, confirmarVersaoDaRota, loginMotorista, obterManifesto, obterManifestos, obterRotaDoManifesto } from './api';
+import type { ManifestDetalhe, ManifestResumo, RotaManifesto } from './contract';
 import { ShiftScreen } from './ShiftScreen';
 import { DeliveriesScreen } from './DeliveriesScreen';
+import { ManifestScreen } from './ManifestScreen';
 import { mutationQueue } from '../api/queue';
 import { clearResponseCache } from '../data/responseCache';
 import { orderStore } from '../data/orderStore';
@@ -57,6 +58,14 @@ export function NexusApp({ config }: NexusAppProps) {
     const [loadingManifests, setLoadingManifests] = useState(false);
     const [manifestsError, setManifestsError] = useState<string | null>(null);
     const [selectedManifestId, setSelectedManifestId] = useState<string | null>(null);
+    const [manifestDetalhe, setManifestDetalhe] = useState<ManifestDetalhe | null>(null);
+    const [rota, setRota] = useState<RotaManifesto | null>(null);
+    const [loadingDetalhe, setLoadingDetalhe] = useState(false);
+    const [detalheError, setDetalheError] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState(false);
+    const [confirmError, setConfirmError] = useState<string | null>(null);
+    const [confirmOk, setConfirmOk] = useState<string | null>(null);
+    const [stopSelecionadaId, setStopSelecionadaId] = useState<string | null>(null);
     const viewAntesDetalhe = useRef<View>('turno');
 
     useEffect(() => {
@@ -79,6 +88,12 @@ export function NexusApp({ config }: NexusAppProps) {
         setCredential(null);
         setManifests([]);
         setManifestsError(null);
+        setManifestDetalhe(null);
+        setRota(null);
+        setDetalheError(null);
+        setConfirmError(null);
+        setConfirmOk(null);
+        setStopSelecionadaId(null);
         setSelectedManifestId(null);
         setView('turno');
         setReason(why);
@@ -126,6 +141,68 @@ export function NexusApp({ config }: NexusAppProps) {
         return () => clearInterval(refresh);
     }, [credential?.driver?.id, loadManifests]);
 
+    const carregarDetalhe = useCallback(
+        async (id: string) => {
+            const current = readCredential() ?? credential;
+            if (!current) return;
+            setLoadingDetalhe(true);
+            setDetalheError(null);
+            try {
+                const [detalhe, rotaCarregada] = await Promise.all([
+                    obterManifesto(current.token, id),
+                    obterRotaDoManifesto(current.token, id).catch((err) => {
+                        if (err instanceof ApiError && (err.status === 401 || err.status === 403 || err.status === 404)) throw err;
+                        return null;
+                    }),
+                ]);
+                setManifestDetalhe(detalhe);
+                setRota(rotaCarregada);
+            } catch (err) {
+                if (trataErroDeSessao(err)) return;
+                setManifestDetalhe(null);
+                setRota(null);
+                setDetalheError(mensagemDeErro(err, 'Não foi possível carregar a carga agora. Tente novamente.'));
+            } finally {
+                setLoadingDetalhe(false);
+            }
+        },
+        [credential, trataErroDeSessao]
+    );
+
+    useEffect(() => {
+        if (view !== 'detalhe' || !selectedManifestId || !credential) return;
+        setConfirmError(null);
+        setConfirmOk(null);
+        void carregarDetalhe(selectedManifestId);
+    }, [view, selectedManifestId, credential, carregarDetalhe]);
+
+    const confirmarRota = useCallback(async () => {
+        const current = readCredential() ?? credential;
+        if (!current || !selectedManifestId || !manifestDetalhe) return;
+        const id = selectedManifestId;
+        const versao = manifestDetalhe.revision;
+        setConfirming(true);
+        setConfirmError(null);
+        setConfirmOk(null);
+        try {
+            await confirmarVersaoDaRota(current.token, id, versao);
+            setConfirmOk(`Versão v${versao} confirmada. A rota publicada está alinhada com este aparelho.`);
+            await carregarDetalhe(id);
+            void loadManifests();
+        } catch (err) {
+            if (trataErroDeSessao(err)) return;
+            if (err instanceof ApiError && err.status === 409) {
+                setConfirmError('A rota mudou no servidor (409). Atualizamos a carga; confira a nova versão e confirme de novo.');
+                await carregarDetalhe(id);
+                void loadManifests();
+            } else {
+                setConfirmError(mensagemDeErro(err, 'Não foi possível confirmar a versão agora. Tente novamente.'));
+            }
+        } finally {
+            setConfirming(false);
+        }
+    }, [credential, selectedManifestId, manifestDetalhe, carregarDetalhe, loadManifests, trataErroDeSessao]);
+
     useEffect(() => {
         if (!credential) return;
         const timer = setInterval(() => {
@@ -163,6 +240,12 @@ export function NexusApp({ config }: NexusAppProps) {
         setView('turno');
         setManifests([]);
         setManifestsError(null);
+        setManifestDetalhe(null);
+        setRota(null);
+        setDetalheError(null);
+        setConfirmError(null);
+        setConfirmOk(null);
+        setStopSelecionadaId(null);
         setSelectedManifestId(null);
     }, []);
 
@@ -188,6 +271,12 @@ export function NexusApp({ config }: NexusAppProps) {
         (id: string) => {
             if (view !== 'detalhe') viewAntesDetalhe.current = view;
             setSelectedManifestId(id);
+            setManifestDetalhe(null);
+            setRota(null);
+            setDetalheError(null);
+            setConfirmError(null);
+            setConfirmOk(null);
+            setStopSelecionadaId(null);
             setView('detalhe');
         },
         [view]
@@ -196,11 +285,16 @@ export function NexusApp({ config }: NexusAppProps) {
     const voltarDoDetalhe = useCallback(() => {
         setView(viewAntesDetalhe.current === 'detalhe' ? 'turno' : viewAntesDetalhe.current);
         setSelectedManifestId(null);
+        setManifestDetalhe(null);
+        setRota(null);
+        setDetalheError(null);
+        setConfirmError(null);
+        setConfirmOk(null);
+        setStopSelecionadaId(null);
     }, []);
 
     const notice = useMemo(() => describeSignedOut(reason), [reason]);
     const timezone = credential?.organization?.timezone ?? null;
-    const selectedManifest = useMemo(() => manifests.find((m) => m.id === selectedManifestId) ?? null, [manifests, selectedManifestId]);
 
     return (
         <div className="nexus-app" data-testid="nexus-app">
@@ -273,15 +367,33 @@ export function NexusApp({ config }: NexusAppProps) {
             <main className="nexus-main">
                 {credential ? (
                     view === 'detalhe' && selectedManifestId ? (
-                        <section className="nexus-card" data-testid="manifest-placeholder">
-                            <h1>Carga {selectedManifest ? String(selectedManifest.numero).padStart(3, '0') : ''}</h1>
-                            <p className="nexus-muted">Abrindo rota e paradas…</p>
-                            <div className="nexus-actions">
-                                <button type="button" className="nexus-button nexus-button-secondary" onClick={voltarDoDetalhe}>
-                                    Voltar
-                                </button>
-                            </div>
-                        </section>
+                        stopSelecionadaId ? (
+                            <section className="nexus-card" data-testid="stop-placeholder">
+                                <div className="nexus-row-between">
+                                    <h1>Parada</h1>
+                                    <button type="button" className="nexus-button nexus-button-ghost nexus-button-compact" onClick={() => setStopSelecionadaId(null)}>
+                                        ← Carga
+                                    </button>
+                                </div>
+                                <p className="nexus-muted">As ações de parada e pedido entram no próximo passo do PR-B.</p>
+                            </section>
+                        ) : (
+                            <ManifestScreen
+                                manifestId={selectedManifestId}
+                                manifest={manifestDetalhe}
+                                rota={rota}
+                                loading={loadingDetalhe}
+                                error={detalheError}
+                                timezone={timezone}
+                                confirming={confirming}
+                                confirmError={confirmError}
+                                confirmOk={confirmOk}
+                                onBack={voltarDoDetalhe}
+                                onRefresh={() => void carregarDetalhe(selectedManifestId)}
+                                onConfirmRoute={() => void confirmarRota()}
+                                onOpenStop={(stopId) => setStopSelecionadaId(stopId)}
+                            />
+                        )
                     ) : view === 'entregas' || view === 'historico' ? (
                         <DeliveriesScreen
                             key={view === 'historico' ? 'historico' : `entregas-${filtroEntregas}`}
