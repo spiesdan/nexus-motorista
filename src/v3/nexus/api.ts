@@ -134,8 +134,16 @@ export async function loginMotorista(email: string, password: string, fetchImpl:
     return r.data;
 }
 
-export async function obterMe(token: string): Promise<{ id: string; nome?: string; telefone?: string | null; user_id?: string; organization?: { id: string; nome?: string; timezone?: string; locale?: string } }> {
-    return (await requestJson(MOTORISTA_ENDPOINTS.me, { token })).data;
+export interface MeResposta {
+    id: string;
+    nome?: string;
+    telefone?: string | null;
+    user_id?: string;
+    organization?: { id: string; nome?: string; timezone?: string; locale?: string };
+}
+
+export async function obterMe(token: string): Promise<MeResposta> {
+    return (await requestJson<MeResposta>(MOTORISTA_ENDPOINTS.me, { token })).data;
 }
 
 export async function obterManifestos(

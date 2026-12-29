@@ -35,10 +35,11 @@ export function RouteMap({ rota, stops }: { rota: RotaManifesto | null; stops: S
             .map((s) => ({ stop: s, coord: s.place.location?.coordinates }))
             .filter((item): item is { stop: StopManifesto; coord: [number, number] } => Array.isArray(item.coord) && item.coord.length >= 2 && Number.isFinite(item.coord[0]) && Number.isFinite(item.coord[1]));
         const todos: Array<[number, number]> = [...poly, ...comPonto.map((p) => p.coord)];
-        if (todos.length === 0) return { polylinePoints: '', paradasComPonto: [] as typeof comPonto, temGeometria: false };
+        const vazio: Array<{ stop: StopManifesto; x: number; y: number }> = [];
+        if (todos.length === 0) return { polylinePoints: '', paradasComPonto: vazio, temGeometria: false };
         const proj = projetor(todos);
         const linha = poly.map((p) => proj(p[0], p[1])).map((p) => `${p[0]},${p[1]}`).join(' ');
-        const pontos = comPonto.map((item) => {
+        const pontos: Array<{ stop: StopManifesto; x: number; y: number }> = comPonto.map((item) => {
             const [x, y] = proj(item.coord[0], item.coord[1]);
             return { stop: item.stop, x, y };
         });
