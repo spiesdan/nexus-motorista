@@ -30,6 +30,8 @@ em PRs próprios no `spiesdan/nexus`).
   (só INTERNET, ACCESS_NETWORK_STATE, localização fina/aproximada, CAMERA e POST_NOTIFICATIONS).
 - **Artefatos são instaláveis apenas para teste** (APK debug por sideload; IPA assinado para iPhone real via xtool).
   **Sem App Store Connect/TestFlight, Google Play Console, lojas, tag, release ou deploy.**
+- **Integridade do APK:** `android-apk.sha256` usa caminho relativo ao diretório extraído do artifact;
+  `sha256sum -c android-apk.sha256` valida o APK no mesmo diretório.
 
 ### Insumos iOS (7) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
 

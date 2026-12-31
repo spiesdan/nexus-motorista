@@ -140,7 +140,9 @@ jobs:
                   APK_OUT="ci-out/nexus-motorista-android-${SHA}-debug.apk"
                   cp "$APK_SRC" "$APK_OUT"
                   test -s "$APK_OUT"
-                  sha256sum "$APK_OUT" | tee ci-out/android-apk.sha256
+                  # Checksum com caminho relativo ao diretorio extraido do artifact:
+                  # `sha256sum -c android-apk.sha256` deve passar sem ajuste manual.
+                  (cd ci-out && sha256sum "nexus-motorista-android-${SHA}-debug.apk" > android-apk.sha256 && sha256sum -c android-apk.sha256)
                   # APK standalone para sideload: JS bundle embutido (sem Metro/dev server).
                   unzip -l "$APK_OUT" > ci-out/android-apk-contents.txt
                   BUNDLE_LINE=$(grep -E 'assets/index\.android\.bundle$' ci-out/android-apk-contents.txt || true)
