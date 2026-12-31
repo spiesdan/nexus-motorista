@@ -177,10 +177,18 @@ jobs:
                   bundle exec pod --version | tee .ci-out/constraints.log
                   bundle exec ruby -v | tee -a .ci-out/constraints.log
 
-            - name: Install Swift 6.4 toolchain (Linux)
-              uses: swift-actions/setup-swift@682457186b71c25a884c45c06f859febbe259240 # v2.3.0
-              with:
-                  swift-version: '6.4.0'
+            - name: Install Swift 6.4.0 toolchain (Linux, pinned tarball)
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y binutils libc6-dev libcurl4-openssl-dev libedit2 libpython3-dev libsqlite3-0 libxml2-dev libncurses-dev z3 pkg-config unzip zlib1g-dev
+                  mkdir -p .ci-out
+                  curl -fL --retry 3 \
+                    "https://download.swift.org/swift-6.4.0-release/ubuntu2404/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE-ubuntu24.04.tar.gz" \
+                    -o /tmp/swift-6.4.0.tar.gz
+                  sha256sum /tmp/swift-6.4.0.tar.gz | tee .ci-out/swift-sha256.log
+                  tar -xzf /tmp/swift-6.4.0.tar.gz -C "$HOME"
+                  echo "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH"
+                  "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin/swift" --version | tee .ci-out/swift-version.log
 
             - name: Install usbmuxd / libimobiledevice tools
               run: |
