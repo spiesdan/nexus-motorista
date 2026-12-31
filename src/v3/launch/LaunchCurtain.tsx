@@ -27,12 +27,12 @@ const NAME_TOP = 240;
 /** One dash and one gap of the lane. */
 const LANE_PERIOD = 54;
 /** Navigator's own launch colour: a build that keeps it keeps Navigator's launch. */
-export const NAVIGATOR_LAUNCH_BACKGROUND = '#04060B';
+export const MOTORISTA_LAUNCH_BACKGROUND = '#04060B';
 
 /** Whether this build starts on Navigator's road (see `boot.launch` in branding/schema.ts). */
 export function showsMoonlit(boot: BrandingBoot | undefined): boolean {
     if (boot?.launch) return boot.launch === 'moonlit';
-    return (boot?.background ?? NAVIGATOR_LAUNCH_BACKGROUND).toUpperCase() === NAVIGATOR_LAUNCH_BACKGROUND;
+    return (boot?.background ?? MOTORISTA_LAUNCH_BACKGROUND).toUpperCase() === MOTORISTA_LAUNCH_BACKGROUND;
 }
 
 export function LaunchCurtain({ ready, onShown, onGone }: { ready: Promise<unknown>; onShown: () => void; onGone: () => void }) {
@@ -85,7 +85,7 @@ export function LaunchCurtain({ ready, onShown, onGone }: { ready: Promise<unkno
     };
 
     return (
-        <Animated.View pointerEvents={leaving ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { opacity: curtain, backgroundColor: NAVIGATOR_LAUNCH_BACKGROUND }]} onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="launch-curtain">
+        <Animated.View pointerEvents={leaving ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, { opacity: curtain, backgroundColor: MOTORISTA_LAUNCH_BACKGROUND }]} onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="launch-curtain">
             <Svg width={width} height={height} viewBox={`0 0 ${FRAME.width} ${FRAME.height}`} preserveAspectRatio="xMidYMid slice">
                 <Defs>
                     <LinearGradient id="launchSky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={String(FRAME.height)}>
@@ -108,8 +108,8 @@ export function LaunchCurtain({ ready, onShown, onGone }: { ready: Promise<unkno
                 </G>
             </Svg>
             <Animated.View pointerEvents="none" style={[styles.name, { top: top + NAME_TOP * scale, opacity: name, transform: [{ translateY: name.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }]}>
-                <Animated.Text style={[styles.word, { fontSize: 26 * scale, lineHeight: 30 * scale }]}>Navigator</Animated.Text>
-                <Animated.Text style={[styles.by, { fontSize: 11 * scale, letterSpacing: 1.3 * scale }]}>BY FLEETBASE</Animated.Text>
+                <Animated.Text style={[styles.word, { fontSize: 26 * scale, lineHeight: 30 * scale }]}>Nexus</Animated.Text>
+                <Animated.Text style={[styles.by, { fontSize: 11 * scale, letterSpacing: 1.3 * scale }]}>MOTORISTA</Animated.Text>
             </Animated.View>
         </Animated.View>
     );

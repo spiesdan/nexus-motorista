@@ -278,7 +278,7 @@ export function LinkManualScreen({ initial, onConnect, onBack, onReset }: { init
             <StepTitle title={t('link.manualTitle')} body={t('link.manualIntro')} />
 
             <YStack gap={space[2]}>
-                <Field label={t('link.pasteLabel')} value={pasted} onChangeText={applyPaste} placeholder="flbnavigator://configure?host=…" autoCapitalize="none" testID="link-paste" />
+                <Field label={t('link.pasteLabel')} value={pasted} onChangeText={applyPaste} placeholder="nexusmotorista://configure?host=…" autoCapitalize="none" testID="link-paste" />
                 {pasteState === 'read' ? <Caption color="$successText" fontWeight="700" testID="link-paste-read">✓ {t('link.pasteRead')}</Caption> : null}
                 {pasteState === 'bad' ? <Caption color="$dangerText" fontWeight="700" testID="link-paste-bad">{t('link.notALink')}</Caption> : null}
             </YStack>

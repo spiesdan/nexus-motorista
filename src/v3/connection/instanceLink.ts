@@ -5,7 +5,7 @@
  * that instance's access key and where its live updates are served. The Console
  * hands all of it over as one link, shown as a QR code or sent as a URL:
  *
- *     flbnavigator://configure?host=…&key=…&socketcluster_host=…&socketcluster_port=…&socketcluster_secure=…
+ *     nexusmotorista://configure?host=…&key=…&socketcluster_host=…&socketcluster_port=…&socketcluster_secure=…
  *
  * The same link is accepted three ways (scanned, opened, pasted), and every
  * field stays editable by hand for the operator whose link is wrong.
@@ -127,7 +127,7 @@ export function parseInstanceLink(input: unknown): InstanceLink | null {
 }
 
 /** The link as the Console writes it; used to show and re-share what the app is connected to. */
-export function buildInstanceLink(link: InstanceLink, scheme = 'flbnavigator'): string {
+export function buildInstanceLink(link: InstanceLink, scheme = 'nexusmotorista'): string {
     const pairs: [string, string | undefined][] = [
         ['host', link.host],
         ['key', link.key],

@@ -53,7 +53,7 @@ const InstanceLinkHandler = ({}) => {
     useEffect(() => {
         Linking.addEventListener('url', ({ url }) => {
             console.log('[URL EVENT FIRED!]', url);
-            if (typeof url === 'string' && url.startsWith('flbnavigator://configure')) {
+            if (typeof url === 'string' && url.startsWith('nexusmotorista://configure')) {
                 handleSetupInstanceLink(url);
             }
         });

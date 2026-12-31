@@ -8,7 +8,7 @@ describe('resolveBranding', () => {
     it('resolves to the Waypoint design with no branding at all', () => {
         const { branding, issues } = resolve();
         expect(issues).toEqual([]);
-        expect(branding.colors).toMatchObject({ preset: 'fleetbase', primary: '#3D7BFA', primaryDeep: '#2E63D9', onPrimary: '#FFFFFF', sunlightPrimary: '#0040DD' });
+        expect(branding.colors).toMatchObject({ preset: 'standard', primary: '#3D7BFA', primaryDeep: '#2E63D9', onPrimary: '#FFFFFF', sunlightPrimary: '#0040DD' });
         expect(branding.appearance).toEqual({ defaultScheme: 'system', schemes: ['dark', 'light', 'sunlight', 'night'], allowUserToggle: true });
         expect(branding.navigation.tabs).toEqual(['Today', 'Orders', 'Inbox', 'Account']);
         expect(branding.shape.radius).toEqual({ compact: 10, hero: 18 });
@@ -31,7 +31,7 @@ describe('resolveBranding', () => {
     });
 
     it('rejects a whole source with an unsupported schema version, and reports unknown sections', () => {
-        expect(resolve({ schemaVersion: 2, colors: { preset: 'red' } }).branding.colors.preset).toBe('fleetbase');
+        expect(resolve({ schemaVersion: 2, colors: { preset: 'red' } }).branding.colors.preset).toBe('standard');
         expect(resolve({ schemaVersion: 2 }).issues[0].path).toBe('schemaVersion');
         expect(resolve({ schemaVersion: 1, logo: 'x' }).issues).toEqual([expect.objectContaining({ path: 'logo', message: 'Unknown section' })]);
     });
@@ -104,14 +104,14 @@ describe('brandingFromLegacyEnv', () => {
         expect(env({})).toEqual({ schemaVersion: 1 });
     });
 
-    it('maps the preset, NAVIGATOR_BRAND over the v2 APP_THEME', () => {
+    it('maps the preset, MOTORISTA_BRAND over the v2 APP_THEME', () => {
         expect(env({ APP_THEME: 'green' }).colors?.preset).toBe('green');
-        expect(env({ APP_THEME: 'green', NAVIGATOR_BRAND: 'Acme' }).colors?.preset).toBe('acme');
-        expect(env({ NAVIGATOR_BRAND: 'unknown' }).colors).toBeUndefined();
+        expect(env({ APP_THEME: 'green', MOTORISTA_BRAND: 'Acme' }).colors?.preset).toBe('acme');
+        expect(env({ MOTORISTA_BRAND: 'unknown' }).colors).toBeUndefined();
     });
 
     it('keeps the old raw-primary behaviour: primary and sunlight replaced, deep and on-colour from the preset', () => {
-        expect(env({ NAVIGATOR_BRAND_PRIMARY: '#FF00AA', NAVIGATOR_BRAND: 'red' }).colors).toEqual({
+        expect(env({ MOTORISTA_BRAND_PRIMARY: '#FF00AA', MOTORISTA_BRAND: 'red' }).colors).toEqual({
             preset: 'red',
             primary: '#FF00AA',
             sunlightPrimary: '#FF00AA',

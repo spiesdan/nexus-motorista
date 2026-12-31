@@ -1229,7 +1229,7 @@
             "notYet": "ليس بعد",
             "open": "فتح نقطة المسار",
             "failed": "لم يُرسل الوصول إلى %{place}",
-            "failedBody": "افتح Navigator لتسجيله."
+            "failedBody": "افتح Nexus لتسجيله."
         },
         "chat": {
             "reply": "رد",
@@ -1250,12 +1250,12 @@
             "expired": "انتهى العرض",
             "expiredBody": "انتهى قبل وصول ردك.",
             "failed": "لم يُرسل ردك على العرض",
-            "failedBody": "افتح Navigator لترد عليه."
+            "failedBody": "افتح Nexus لترد عليه."
         }
     },
     "common": {
-        "fleetbase": "Fleetbase",
-        "navigator": "Navigator",
+        "nexus": "Nexus",
+        "nexus": "Nexus",
         "apiKey": "مفتاح API",
         "cancel": "إلغاء",
         "new": "جديد",
@@ -1395,7 +1395,7 @@
     "DriverReportScreen": {},
     "LocationPermissionScreen": {
         "enableLocationServices": "الإفصاح عن بيانات الموقع",
-        "enableLocationPrompt": "يجمع Fleetbase Navigator بيانات الموقع الدقيق لتمكين تتبع السائق مباشرة وتحديثات تقدّم الطلبات لموظفي التوجيه وفريق العمليات في مؤسستك، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم. يُجمع الموقع أثناء اتصالك ويُرسل بأمان إلى Fleetbase.",
+        "enableLocationPrompt": "يجمع Nexus بيانات الموقع الدقيق لتمكين تتبع السائق مباشرة وتحديثات تقدّم الطلبات لموظفي التوجيه وفريق العمليات في مؤسستك، حتى عندما يكون التطبيق مغلقًا أو غير مستخدم. يُجمع الموقع أثناء اتصالك ويُرسل بأمان إلى Nexus.",
         "shareAndContinue": "اسمح بالموقع وتابع",
         "privacyPolicy": "سياسة الخصوصية",
         "permissionNeededTitle": "إذن الموقع مطلوب",
@@ -2700,7 +2700,7 @@
             "send": "إرسال",
             "holdHint": "أفلت للإرسال. اسحب لليسار للحذف. اسحب لليمين لقفله وتحرير يديك.",
             "lockedHint": "جارٍ التسجيل. أرسله عند الانتهاء، أو احذفه.",
-            "noMicrophone": "لا يستطيع Navigator استخدام الميكروفون. اسمح به في الإعدادات لإرسال رسائل صوتية.",
+            "noMicrophone": "لا يستطيع Nexus استخدام الميكروفون. اسمح به في الإعدادات لإرسال رسائل صوتية.",
             "cannotRecord": "تعذّر بدء التسجيل. حاول مجددًا.",
             "needsConnection": "الرسائل الصوتية تحتاج إلى اتصال لتُرسل. سجّلها مجددًا عند توفر الإشارة.",
             "notSent": "تعذّر إرسال هذه الرسالة الصوتية."
@@ -2829,18 +2829,18 @@
         "continue": "متابعة"
     },
     "connect": {
-        "title": "اتصل بـ Fleetbase الخاص بك",
+        "title": "اتصل بـ Nexus الخاص بك",
         "intro": "أدخل العنوان الذي أعطتك إياه شركتك. ستسجّل الدخول بحسابك في الشاشة التالية.",
         "hostLabel": "عنوان الخادم",
-        "hostHint": "مثلًا fleetbase.yourcompany.com. يُفترض https.",
+        "hostHint": "مثلًا nexus.yourcompany.com. يُفترض https.",
         "noKeyNeeded": "لا حاجة إلى مفتاح API. يتحقق التطبيق من العنوان بنفسه، ثم تسجّل الدخول ببياناتك.",
         "check": "تحقق من العنوان",
         "checkFailed": "تعذّر استخدام هذا العنوان",
         "invalidUrl": "لا يبدو هذا عنوان ويب. تحقق من الأخطاء الإملائية.",
         "insecure": "هذا العنوان غير آمن (https). ستُرسل كلمة مرورك دون تشفير، لذا غير مسموح.",
         "unreachable": "لم يستجب شيء على هذا العنوان. تحقق من الكتابة، ومن أنك على شبكة تصل إليه.",
-        "notFleetbase": "استجاب شيء ما، لكنه ليس خادم Fleetbase.",
-        "verified": "تم العثور على خادم Fleetbase",
+        "notNexus": "استجاب شيء ما، لكنه ليس خادم Nexus.",
+        "verified": "تم العثور على خادم Nexus",
         "version": "الإصدار %{version}",
         "use": "استخدم هذا الخادم",
         "signInNext": "بعد ذلك ستسجّل الدخول ببريدك الإلكتروني وكلمة مرورك."
@@ -4386,7 +4386,7 @@
         "notAllowedBody": "تحسين المسار من التطبيق متوقف في مؤسستك.",
         "engineVroom": "حسبه مُحسّن المسارات في مؤسستك، وفق مسافات الطرق وأوقاتها.",
         "engineBuiltin": "محسوب وفق مسافات الطرق وأوقاتها.",
-        "vroomFallback": "مُحسّن مؤسستك لم يكن متاحًا، فاستُخدم مخطط Navigator.",
+        "vroomFallback": "مُحسّن مؤسستك لم يكن متاحًا، فاستُخدم مخطط Nexus.",
         "straightLine": "تقدير بخط مستقيم. مسافات الطرق لم تكن متاحة، لذا قد تختلف القيادة الفعلية.",
         "offlineEstimate": "تقدير بخط مستقيم، محسوب على هاتفك. يمكنك استخدام ترتيب جديد عند توفر الإشارة.",
         "needsSignal": "لا توجد إشارة. هذا تقدير؛ استخدامه يحتاج إلى إشارة.",
@@ -4791,7 +4791,7 @@
         "changeServer": "تغيير الخادم",
         "connectedTo": "متصل بـ %{host}",
         "getStarted": "ابدأ",
-        "alreadyDrive": "أقود بالفعل مع Navigator",
+        "alreadyDrive": "أقود بالفعل مع Nexus",
         "ownServer": "لدى شركتك خادم خاص؟",
         "scan": "امسح رمز QR الخاص به"
     },
@@ -4827,7 +4827,7 @@
         "cancel": "إلغاء",
         "codeRead": "تمت قراءة الرمز",
         "linkOpened": "فتحت رابطًا",
-        "confirmTitle": "ربط Navigator بـ %{name}؟",
+        "confirmTitle": "ربط Nexus بـ %{name}؟",
         "server": "الخادم",
         "liveUpdates": "التحديثات المباشرة",
         "accessKey": "مفتاح الوصول",
@@ -4838,16 +4838,16 @@
         "warning": "لا تتصل إلا إذا أعطتك مؤسستك هذا. سيُسجَّل خروجك من الخادم الحالي.",
         "checking": "جارٍ فحص الخادم…",
         "found": "تم العثور على الخادم",
-        "version": "Fleetbase %{version}",
+        "version": "Nexus %{version}",
         "checkAgain": "افحص مجددًا",
         "failed": {
             "invalid-url": "هذا ليس عنوان ويب",
             "insecure": "يجب أن يبدأ العنوان بـ https://",
             "unreachable": "تعذّر الوصول إلى هذا الخادم",
-            "not-fleetbase": "هذا العنوان ليس خادم Fleetbase"
+            "not-nexus": "هذا العنوان ليس خادم Nexus"
         },
-        "cameraDenied": "الكاميرا متوقفة لـ Navigator. أدخل البيانات يدويًا بدلًا من ذلك.",
-        "notALink": "هذا ليس رابط Navigator.",
+        "cameraDenied": "الكاميرا متوقفة لـ Nexus. أدخل البيانات يدويًا بدلًا من ذلك.",
+        "notALink": "هذا ليس رابط Nexus.",
         "manualTitle": "الاتصال يدويًا",
         "manualIntro": "الصق الرابط الذي أرسلته مؤسستك، أو املأ البيانات بنفسك.",
         "pasteLabel": "الرابط من مؤسستك",
@@ -4870,7 +4870,7 @@
         "continueWith": "تابع مع %{organization}",
         "lastUsed": "سجّلت الدخول هنا",
         "openSettings": "فتح الإعدادات",
-        "blocked": "هذا متوقف لـ Navigator في إعدادات هاتفك. فعّله هناك.",
+        "blocked": "هذا متوقف لـ Nexus في إعدادات هاتفك. فعّله هناك.",
         "location": {
             "eyebrow": "قبل أن تصبح متصلًا",
             "title": "شارك موقعك أثناء العمل",
@@ -4982,7 +4982,7 @@
             "other": "المفتوحة: %{count}"
         },
         "drivingFor": "تقود لـ",
-        "version": "Navigator %{version}",
+        "version": "Nexus %{version}",
         "connectedTo": "متصل بـ %{host}",
         "versionLabel": "الإصدار",
         "look": "المظهر",
@@ -5216,8 +5216,8 @@
         "countOf": "%{count} من %{total}",
         "waiting": "بانتظار الإشارة",
         "denied": {
-            "title": "لا يستطيع Navigator استخدام الكاميرا",
-            "body": "فعّل الكاميرا لـ Navigator في الإعدادات، ثم عُد إلى هنا. مكانك محفوظ.",
+            "title": "لا يستطيع Nexus استخدام الكاميرا",
+            "body": "فعّل الكاميرا لـ Nexus في الإعدادات، ثم عُد إلى هنا. مكانك محفوظ.",
             "openSettings": "فتح الإعدادات",
             "useLibrary": "استخدم المكتبة"
         },
@@ -5853,7 +5853,7 @@
             "other": "الأزواج: %{count}"
         },
         "onTheRoads": "على الطرق",
-        "engineBuiltin": "Navigator",
+        "engineBuiltin": "Nexus",
         "noSteps": "هذا الخادم لا يعرض خطواته؛ تأتي الإجابة دفعة واحدة.",
         "guessCaps": "تخمين أولي · خط مستقيم",
         "aboutShorter": "أقصر بحوالي %{distance}",

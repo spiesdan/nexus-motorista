@@ -91,7 +91,7 @@ export function SelfHostedConnectionScreen({
                         setIdentity(null);
                         setFailure(null);
                     }}
-                    placeholder="fleetbase.example.com"
+                    placeholder="servidor.exemplo.com"
                     keyboardType="default"
                     autoCapitalize="none"
                     hint={t('connect.hostHint')}

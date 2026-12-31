@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  English fallbacks for the buttons on Navigator's notifications. The app writes the
-  driver's own language over these when it starts (NavigatorPushActions.setLabels),
+  English fallbacks for the buttons on Nexus Motorista notifications. The app writes the
+  driver's own language over these when it starts (NexusMotoristaPushActions.setLabels),
   so these are only seen before the app has run once.
 -->
 <resources>

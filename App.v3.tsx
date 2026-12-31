@@ -71,7 +71,7 @@ function DriverBridge(): React.JSX.Element {
 
     const organizationName = useMemo(() => {
         const current = Array.isArray(organizations) ? organizations[0] : undefined;
-        return current?.name ?? driver?.getAttribute?.('company_name') ?? 'Navigator';
+        return current?.name ?? driver?.getAttribute?.('company_name') ?? 'Nexus Motorista';
     }, [organizations, driver]);
 
     // Password sign-in. The SDK's driver store already implements it; v2's
@@ -214,11 +214,8 @@ function DriverBridge(): React.JSX.Element {
             onOpenedLinkHandled={() => setOpenedLink(null)}
             onboardingComplete={onboardingComplete}
             onOnboardingComplete={completeOnboarding}
-            // The code route returns the same driver payload as a password
-            // sign-in, so the session is created in exactly the same way.
-            onOtpVerified={createDriverSession}
-            // Offer signing in with a code; v2 kept it behind a separate screen.
-            authMethods={['phone']}
+            // P5: OTP/SMS fora por decisão; login apenas por e-mail e senha.
+            authMethods={[]}
             organizationId={(driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('company') as string | undefined}
             onOrganizationSwitched={createDriverSession}
             organizationName={organizationName}

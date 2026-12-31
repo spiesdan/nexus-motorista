@@ -1,0 +1,58 @@
+# Modifications
+
+AGPL-3.0-or-later requires the modified version's source and a notice of
+modifications. This file lists the changes made by the Nexus project on top of
+the upstream base.
+
+## Base
+
+- Upstream: fleetbase/navigator-app
+- Tag: v3.0.10
+- Upstream commit: b928bfbf44c870980f29a160226705d46b0c1fcd
+- Clean base in this fork (import scrub, same tree): 31b7695
+
+## Nexus modifications — P5 base nativa Android + iOS (`feat/p5-nativo-base`)
+
+- **Base e árvore:** parte de `31b7695` com `android/` e `ios/` restaurados. Documentos de
+  conformidade preservados (`LICENSE.md`, `NOTICE`, `UPSTREAM.md`, `MODIFICATIONS.md`,
+  `THIRD_PARTY_NOTICES`, `docs/licencas.md`, `docs/modificacoes-nexus.md`).
+- **Identidade white-label Nexus:** `APP_NAME=Nexus Motorista`, `APP_IDENTIFIER=br.com.nexus.motorista`,
+  `APP_LINK_PREFIX=nexusmotorista` (`.env.example`, `android/`, `ios/Config.xcconfig`, `app.json`,
+  componente JS `NexusMotorista`). Namespace/pacote Android renomeado de `io.fleetbase.navigator`
+  para `br.com.nexus.motorista` (Kotlin, manifest, Gradle, ProGuard).
+- **Scrub de segredos/configuração de terceiros:** removidos keystore de debug, bundle JS pré-gerado,
+  workflows/fastlane/store-assets herdados, `google-services.json`/`GoogleService-Info.plist` não
+  existem no repo; o plugin `com.google.gms.google-services` só é aplicado se o arquivo for fornecido
+  pelo CI/cofre; `android/app/build.gradle` usa assinatura debug gerada pelo Gradle e segredos de
+  release só por ambiente/local.properties. `network_security_config.xml` sem domínios Fleetbase e
+  cleartext desligado no release; `Info.plist` sem exceções `fleetbase.io`/`fleetbase.engineering`,
+  sem Google Sign-In/Apple Sign-In e sem `GIDClientID`; entitlements sem `com.apple.developer.applesignin`;
+  permissões iOS em PT-BR.
+- **Marca visível neutralizada:** traduções (7 locales), defaults de branding, preset `fleetbase`→`standard`,
+  URLs de privacidade/termos Fleetbase removidas, `LaunchCurtain` com Nexus/MOTORISTA, links/ícones
+  Fleetbase removidos (`assets/brand`, `_BUCK`, `store-assets`, `fastlane`, `.maestro`, docs internos
+  de redesign). Ícones/splash atuais são placeholders neutros temporários para o build; o tema final
+  vem do guia de Design UX. Atribuição Fleetbase permanece apenas em LICENSE/NOTICE/UPSTREAM/
+  MODIFICATIONS/THIRD_PARTY_NOTICES/docs de licença.
+- **Escopo do primeiro build (D-24 revisada / P5):** OTP/SMS, signup público, self-hosted/link de
+  instância, login social (Google/Apple), troca de organização e extensões de terceiros ficam fora
+  do fluxo; `PreAuthFlow` reduzido a boas-vindas + e-mail/senha, métodos de auth por telefone
+  desligados e árvore v3 como padrão (`App.tsx` sem fallback v2). O código upstream ainda contém
+  adaptadores/rotas legadas que serão migrados/removidos nos próximos PRs; não há contrato BFF Nexus
+  conectado nesta base.
+- **Build e CI:** nova `.github/workflows/ci.yml` (Linux, actions pinadas por SHA): gates de
+  segredo/licença/marca, instalação imutável, typecheck/lint/testes, Android
+  `./gradlew assembleDebug` (compileSdk/target 36, buildTools 36.0.0, NDK 27.1.12297006, Gradle 8.13,
+  minSdk 24, RN 0.86.3, JDK 21) com artifact APK, e job iOS com **xtool 2.0.0-beta.6** + CocoaPods
+  >=1.16/Ruby >=3.1 em runner Linux que executa até o bloqueio de insumo Xcode.xip/Apple Developer
+  Program (não é declarado verde sem o insumo). Sem build nativo local, sem tag/release/deploy.
+- **Remoção da árvore web herdada desta base:** `App.web.tsx`, `index.web.tsx`, `webpack.config.js`,
+  `web/`, `preview/sample-data` e scripts web saem do recorte nativo (o shell web congelado
+  #12/#14/#13 permanece como referência em suas branches). `docs/web.md` removido.
+
+## Escopo de lint e typecheck
+
+- `yarn typecheck` usa `tsconfig.v3.json` (árvore v3); `yarn lint` usa ESLint do upstream.
+- A árvore v2 legada (contextos usados pela ponte v3) ainda contém código Fleetbase/SDK que será
+  removido/migrado na jornada de auth/BFF; o gate de marca cobre superfícies visíveis, não
+  identificadores internos.

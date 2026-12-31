@@ -136,6 +136,6 @@ describe('LocationPermissionScreen', () => {
             await privacyButton.props.onPress();
         });
 
-        expect(Linking.openURL).toHaveBeenCalledWith('https://www.fleetbase.io/privacy-policy');
+        expect(Linking.openURL).toHaveBeenCalledWith('');
     });
 });

@@ -1,14 +1,9 @@
 {
-    "name": "@fleetbase/navigator-app",
+    "name": "nexus-motorista-app",
     "version": "3.0.10",
-    "fleetbase": {
-        "requires": {
-            "fleetbase": "0.9.0"
-        }
-    },
     "license": "AGPL-3.0-or-later",
-    "author": "Fleetbase Pte Ltd <hello@fleetbase.io>",
-    "description": "Order management, geolocation tracking and navigation for Fleetbase drivers.",
+    "author": "Nexus contributors",
+    "description": "App nativo do motorista do Nexus (Android e iOS), AGPL-3.0-or-later. Base e atribuicao em UPSTREAM.md/NOTICE.",
     "private": true,
     "scripts": {
         "android": "react-native run-android",
@@ -16,8 +11,6 @@
         "postinstall": "node scripts/patch-react-native-packages.js && node scripts/link-brand.js",
         "brand:link": "node scripts/link-brand.js",
         "start": "react-native start",
-        "web": "webpack serve --config webpack.config.js",
-        "web:build": "webpack --mode production --config webpack.config.js",
         "pod:install": "cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH RCT_NEW_ARCH_ENABLED=1 bundle exec pod install",
         "pod:reset": "rm -rf ios/Pods/ ios/Podfile.lock && cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH RCT_NEW_ARCH_ENABLED=1 bundle exec pod install",
         "pod:repo-update": "cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH bundle exec pod repo update",
@@ -31,9 +24,11 @@
         "android:clean": "cd android && ./gradlew clean && cd ../",
         "adb:reverse": "adb reverse tcp:8081 tcp:8081",
         "adb:devmenu": "adb shell input keyevent 82",
-        "generate:app-icon": "node scripts/generate-app-assets.js icon",
-        "generate:launch-screen": "node scripts/generate-app-assets.js launch",
-        "typecheck": "node scripts/link-brand.js && tsc -p tsconfig.v3.json"
+        "typecheck": "node scripts/link-brand.js && tsc -p tsconfig.v3.json",
+        "check:secrets": "node scripts/check-secrets.mjs",
+        "check:secrets:history": "node scripts/check-secrets.mjs --history",
+        "check:licenses": "node scripts/check-licenses.mjs",
+        "check:brand": "node scripts/check-brand.mjs"
     },
     "dependencies": {
         "@babel/plugin-proposal-async-generator-functions": "^7.20.7",

@@ -2,7 +2,6 @@ import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import UIKit
-import GoogleSignIn
 import TSBackgroundFetch
 
 class AppDelegate: RCTAppDelegate {
@@ -19,7 +18,7 @@ class AppDelegate: RCTAppDelegate {
         // task (com.transistorsoft.fetch) before launch finishes, as iOS requires.
         TSBackgroundFetch.sharedInstance().didFinishLaunching()
 
-        moduleName = "NavigatorApp"
+        moduleName = "NexusMotorista"
         dependencyProvider = RCTAppDependencyProvider()
 
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -30,12 +29,7 @@ class AppDelegate: RCTAppDelegate {
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
-        // Let Google Sign-In handle the URL
-        if GIDSignIn.sharedInstance.handle(url) {
-            return true
-        }
-
-        // Otherwise fallback to RCTLinkingManager for other deep links
+        // Deep links do app passam pelo RCTLinkingManager (sem Google/Apple sign-in).
         return RCTLinkingManager.application(application, open: url, options: options)
     }
 

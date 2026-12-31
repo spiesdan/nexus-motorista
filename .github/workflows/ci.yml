@@ -1,0 +1,248 @@
+name: CI P5 nativo (Android + iOS xtool)
+
+on:
+    pull_request:
+    push:
+    workflow_dispatch:
+
+concurrency:
+    group: nexus-motorista-p5-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+env:
+    NODE_VERSION: '22'
+    YARN_VERSION: '3.6.4'
+
+jobs:
+    checks:
+        name: Gates (segredo, licenca, marca, JS)
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  fetch-depth: 0
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+                  yarn --version
+
+            - name: Secret scan (tree)
+              run: node scripts/check-secrets.mjs
+
+            - name: Secret scan (branch history)
+              run: |
+                  BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+                  if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+                      BASE=$(git rev-parse HEAD~1)
+                  fi
+                  SECRET_SCAN_RANGE="$BASE..HEAD" node scripts/check-secrets.mjs --history
+
+            - name: License / AGPL / identity scan
+              run: node scripts/check-licenses.mjs
+
+            - name: Brand scan
+              run: node scripts/check-brand.mjs
+
+            - name: Install dependencies (immutable)
+              run: yarn install --immutable
+
+            - name: Typecheck (v3)
+              run: yarn typecheck
+
+            - name: Lint
+              run: yarn lint
+
+            - name: Unit tests
+              run: yarn test --ci --runInBand --no-watchman
+
+    android:
+        name: Android assembleDebug
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+                  yarn --version
+
+            - name: Install dependencies (immutable)
+              run: yarn install --immutable
+
+            - name: Prepare public env (no secrets)
+              run: |
+                  echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
+                  cp .env.example .env
+                  echo "ANDROID_VERSION_NAME=ci" >> .env
+                  echo "ANDROID_VERSION_CODE=1" >> .env
+
+            - name: Set up JDK 21
+              uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
+              with:
+                  distribution: temurin
+                  java-version: '21'
+
+            - name: Set up Android SDK
+              uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+              with:
+                  packages: platform-tools
+
+            - name: Install Android SDK components
+              run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+            - name: Cache Gradle
+              uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+              with:
+                  path: |
+                      ~/.gradle/caches
+                      ~/.gradle/wrapper
+                  key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+                  restore-keys: ${{ runner.os }}-gradle-
+
+            - name: Build Android debug APK (no local build; CI only)
+              run: |
+                  chmod +x android/gradlew
+                  mkdir -p .ci-out
+                  set -o pipefail
+                  (cd android && ./gradlew assembleDebug --no-daemon --stacktrace) 2>&1 | tee .ci-out/android-assembleDebug.log
+
+            - name: Upload Android APK
+              if: success()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: android-debug-apk
+                  path: android/app/build/outputs/apk/debug/app-debug.apk
+                  retention-days: 7
+
+            - name: Upload Android log
+              if: always()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: android-build-log
+                  path: .ci-out/android-assembleDebug.log
+                  retention-days: 7
+                  if-no-files-found: ignore
+
+    ios_xtool:
+        name: iOS xtool 2.0.0-beta.6 (spike; insumo Xcode.xip/Apple)
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  fetch-depth: 0
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+                  yarn --version
+
+            - name: Setup Ruby 3.2 and Bundler (CocoaPods >= 1.16)
+              uses: ruby/setup-ruby@a4effe49ee8ee5b8b5091268c473a4628afb5651 # v1.245.0
+              with:
+                  ruby-version: '3.2.2'
+                  bundler-cache: true
+
+            - name: Verify Ruby/CocoaPods constraints
+              run: |
+                  node -e "const g=require('fs').readFileSync('Gemfile','utf8'); if(!/ruby '>= 3\.1'/.test(g)||!/cocoapods', '>= 1\.16'/.test(g)) throw new Error('Gemfile fora do piso P5')"
+                  mkdir -p .ci-out
+                  bundle exec pod --version | tee .ci-out/constraints.log
+                  bundle exec ruby -v | tee -a .ci-out/constraints.log
+
+            - name: Install Swift 6.4 toolchain (Linux)
+              uses: swift-actions/setup-swift@682457186b71c25a884c45c06f859febbe259240 # v2.3.0
+              with:
+                  swift-version: '6.4'
+
+            - name: Install usbmuxd / libimobiledevice tools
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y usbmuxd libimobiledevice-utils
+
+            - name: Install xtool 2.0.0-beta.6 (pinned AppImage, no FUSE)
+              run: |
+                  mkdir -p .ci-out
+                  curl -fL --retry 3 \
+                    "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.6/xtool-x86_64.AppImage" \
+                    -o /tmp/xtool.AppImage
+                  chmod +x /tmp/xtool.AppImage
+                  sha256sum /tmp/xtool.AppImage | tee .ci-out/xtool-sha256.log
+                  (cd /tmp && /tmp/xtool.AppImage --appimage-extract >/dev/null)
+                  /tmp/squashfs-root/AppRun --help > .ci-out/xtool-help.log 2>&1 || true
+                  head -40 .ci-out/xtool-help.log
+                  swift --version | tee .ci-out/swift-version.log
+
+            - name: Install JS dependencies (immutable)
+              run: |
+                  yarn install --immutable
+                  cp .env.example .env
+
+            - name: CocoaPods install on Linux (measured spike)
+              run: |
+                  mkdir -p .ci-out
+                  set -o pipefail
+                  (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) 2>&1 | tee .ci-out/ios-pod-install.log
+
+            - name: Verificar insumos Apple/Xcode.xip e registrar bloqueio
+              env:
+                  XTOOL_XCODE_XIP_BASE64: ${{ secrets.XTOOL_XCODE_XIP_BASE64 }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+              run: |
+                  mkdir -p .ci-out
+                  {
+                    echo "xtool_pin=2.0.0-beta.6"
+                    echo "swift_toolchain=6.4"
+                    echo "ruby=$(bundle exec ruby -v)"
+                    echo "cocoapods=$(bundle exec pod --version)"
+                    echo "xcode_xip_secret=$([ -n "$XTOOL_XCODE_XIP_BASE64" ] && echo presente || echo ausente)"
+                    echo "apple_api_key_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
+                  } | tee .ci-out/ios-xtool-status.log
+                  if [ -z "$XTOOL_XCODE_XIP_BASE64" ] || [ -z "$APPLE_API_KEY_ID" ]; then
+                    echo "BLOQUEIO_INSUMO_XCODE_XIP: Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca) e Apple Developer Program/App Store Connect API Key (Team Key) sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; pod install foi executado ate o limite; o build do .app/.ipa NAO foi executado e este job NAO e verde." | tee -a .ci-out/ios-xtool-status.log
+                    exit 1
+                  fi
+                  echo "BLOQUEIO_INSUMO_XTOOL_SETUP: segredos presentes, mas o setup do xtool (Xcode.xip/Swift SDK darwin e auth Apple) ainda precisa ser executado com os insumos reais do dono; build IPA nao executado neste spike." | tee -a .ci-out/ios-xtool-status.log
+                  exit 1
+
+            - name: Upload iOS xtool logs
+              if: always()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: ios-xtool-logs
+                  path: |
+                      .ci-out/xtool-help.log
+                      .ci-out/xtool-sha256.log
+                      .ci-out/swift-version.log
+                      .ci-out/ios-pod-install.log
+                      .ci-out/ios-xtool-status.log
+                  retention-days: 7
+                  if-no-files-found: ignore

@@ -54,7 +54,7 @@ function Mark({ appName }: { appName: string }) {
     if (hasLogo) return <BrandLogo height={40} maxWidth={200} />;
     return (
         <XStack alignItems="center" gap={10} testID="welcome-mark">
-            {/* The app icon (assets/brand/navigator-icon.svg, "Moonlit"): the heading arrow over a night horizon, its lane in the brand's colour. */}
+            {/* Placeholder neutro da base P5; o tema final vem do Design UX. */}
             <YStack width={40} height={40} borderRadius={10} overflow="hidden">
                 <Svg width={40} height={40} viewBox="0 0 120 120">
                     <Defs>
@@ -95,12 +95,12 @@ function QrGlyph({ color }: { color: string }) {
     );
 }
 
-export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, organizationName, appName = 'Fleetbase Navigator' }: WelcomeScreenProps) {
+export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, organizationName, appName = 'Nexus Motorista' }: WelcomeScreenProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
-    const named = organizationName && organizationName !== 'Navigator' ? organizationName : undefined;
+    const named = organizationName && organizationName !== 'Nexus Motorista' ? organizationName : undefined;
 
     return (
         <View style={[styles.root, { backgroundColor: theme.background?.val as string }]} testID="welcome-screen">

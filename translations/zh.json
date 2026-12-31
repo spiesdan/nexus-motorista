@@ -1229,7 +1229,7 @@
             "notYet": "还没到",
             "open": "打开途经点",
             "failed": "到达%{place}的状态未发送",
-            "failedBody": "打开 Navigator 进行标记。"
+            "failedBody": "打开 Nexus 进行标记。"
         },
         "chat": {
             "reply": "回复",
@@ -1250,12 +1250,12 @@
             "expired": "该派单已结束",
             "expiredBody": "在你的回复送达前已过期。",
             "failed": "你对派单的回复未发送",
-            "failedBody": "打开 Navigator 回复。"
+            "failedBody": "打开 Nexus 回复。"
         }
     },
     "common": {
-        "fleetbase": "Fleetbase",
-        "navigator": "Navigator",
+        "nexus": "Nexus",
+        "nexus": "Nexus",
         "apiKey": "API 密钥",
         "cancel": "取消",
         "new": "新建",
@@ -1395,7 +1395,7 @@
     "DriverReportScreen": {},
     "LocationPermissionScreen": {
         "enableLocationServices": "位置数据说明",
-        "enableLocationPrompt": "Fleetbase Navigator 会收集精确位置数据，以便贵组织的调度和运营团队实时跟踪司机位置和订单进度，即使应用已关闭或未在使用。仅在你上线期间收集位置，并安全地发送到 Fleetbase。",
+        "enableLocationPrompt": "Nexus 会收集精确位置数据，以便贵组织的调度和运营团队实时跟踪司机位置和订单进度，即使应用已关闭或未在使用。仅在你上线期间收集位置，并安全地发送到 Nexus。",
         "shareAndContinue": "允许定位并继续",
         "privacyPolicy": "隐私政策",
         "permissionNeededTitle": "需要位置权限",
@@ -2700,7 +2700,7 @@
             "send": "发送",
             "holdHint": "松开发送。左滑删除。右滑锁定，解放双手。",
             "lockedHint": "正在录音。录完后发送，或删除。",
-            "noMicrophone": "Navigator 无法使用麦克风。请在设置中允许后再发送语音消息。",
+            "noMicrophone": "Nexus 无法使用麦克风。请在设置中允许后再发送语音消息。",
             "cannotRecord": "无法开始录音，请重试。",
             "needsConnection": "语音消息需要信号才能发送。有信号后请重新录制。",
             "notSent": "语音消息无法发送。"
@@ -2829,18 +2829,18 @@
         "continue": "继续"
     },
     "connect": {
-        "title": "连接你的 Fleetbase",
+        "title": "连接你的 Nexus",
         "intro": "输入公司提供的地址。下一步用你自己的账号登录。",
         "hostLabel": "服务器地址",
-        "hostHint": "例如 fleetbase.yourcompany.com。默认使用 https。",
+        "hostHint": "例如 nexus.yourcompany.com。默认使用 https。",
         "noKeyNeeded": "无需 API 密钥。应用会自行检查地址，之后你用自己的账号登录。",
         "check": "检查地址",
         "checkFailed": "无法使用该地址",
         "invalidUrl": "这看起来不是网址，请检查是否有拼写错误。",
         "insecure": "该地址不安全（非 https）。你的密码会以明文发送，因此不允许使用。",
         "unreachable": "该地址没有响应。请检查拼写，并确认你所在的网络能访问它。",
-        "notFleetbase": "有响应，但不是 Fleetbase 服务器。",
-        "verified": "已找到 Fleetbase 服务器",
+        "notNexus": "有响应，但不是 Nexus 服务器。",
+        "verified": "已找到 Nexus 服务器",
         "version": "版本%{version}",
         "use": "使用此服务器",
         "signInNext": "接下来用你自己的邮箱和密码登录。"
@@ -4386,7 +4386,7 @@
         "notAllowedBody": "贵组织已关闭在应用中优化路线的功能。",
         "engineVroom": "由贵组织的路线优化器根据道路距离和时间计算。",
         "engineBuiltin": "根据道路距离和时间计算。",
-        "vroomFallback": "贵组织的优化器不可用，已改用 Navigator 自带的规划器。",
+        "vroomFallback": "贵组织的优化器不可用，已改用 Nexus 自带的规划器。",
         "straightLine": "按直线距离估算。无法获取道路距离，实际行驶可能不同。",
         "offlineEstimate": "在手机上按直线距离估算。有信号后才能使用新顺序。",
         "needsSignal": "无信号。这只是估算，使用需要信号。",
@@ -4791,7 +4791,7 @@
         "changeServer": "更换服务器",
         "connectedTo": "已连接到%{host}",
         "getStarted": "开始使用",
-        "alreadyDrive": "我已经在用 Navigator",
+        "alreadyDrive": "我已经在用 Nexus",
         "ownServer": "你的公司有自己的服务器？",
         "scan": "扫描它的 QR 码"
     },
@@ -4827,7 +4827,7 @@
         "cancel": "取消",
         "codeRead": "已识别",
         "linkOpened": "你打开了一个链接",
-        "confirmTitle": "将 Navigator 连接到%{name}？",
+        "confirmTitle": "将 Nexus 连接到%{name}？",
         "server": "服务器",
         "liveUpdates": "实时更新",
         "accessKey": "访问密钥",
@@ -4838,16 +4838,16 @@
         "warning": "仅在贵组织提供时才连接。你将退出当前服务器的登录。",
         "checking": "正在检查服务器…",
         "found": "已找到服务器",
-        "version": "Fleetbase %{version}",
+        "version": "Nexus %{version}",
         "checkAgain": "重新检查",
         "failed": {
             "invalid-url": "这不是网址",
             "insecure": "地址必须以 https:// 开头",
             "unreachable": "无法连接该服务器",
-            "not-fleetbase": "该地址不是 Fleetbase 服务器"
+            "not-nexus": "该地址不是 Nexus 服务器"
         },
-        "cameraDenied": "Navigator 的相机权限已关闭。请改为手动输入。",
-        "notALink": "这不是 Navigator 链接。",
+        "cameraDenied": "Nexus 的相机权限已关闭。请改为手动输入。",
+        "notALink": "这不是 Nexus 链接。",
         "manualTitle": "手动连接",
         "manualIntro": "粘贴贵组织发来的链接，或自己填写详情。",
         "pasteLabel": "贵组织发来的链接",
@@ -4870,7 +4870,7 @@
         "continueWith": "继续使用%{organization}",
         "lastUsed": "上次在此登录",
         "openSettings": "打开设置",
-        "blocked": "手机设置中已为 Navigator 关闭此项。请到那里开启。",
+        "blocked": "手机设置中已为 Nexus 关闭此项。请到那里开启。",
         "location": {
             "eyebrow": "上线之前",
             "title": "工作时共享你的位置",
@@ -4982,7 +4982,7 @@
             "other": "%{count}个待处理"
         },
         "drivingFor": "服务于",
-        "version": "Navigator %{version}",
+        "version": "Nexus %{version}",
         "connectedTo": "已连接到%{host}",
         "versionLabel": "版本",
         "look": "外观",
@@ -5216,8 +5216,8 @@
         "countOf": "%{count}/%{total}",
         "waiting": "等待信号",
         "denied": {
-            "title": "Navigator 无法使用相机",
-            "body": "请在设置中为 Navigator 开启相机，然后回到这里。你的进度会保留。",
+            "title": "Nexus 无法使用相机",
+            "body": "请在设置中为 Nexus 开启相机，然后回到这里。你的进度会保留。",
             "openSettings": "打开设置",
             "useLibrary": "使用相册"
         },
@@ -5853,7 +5853,7 @@
             "other": "%{count}对"
         },
         "onTheRoads": "按道路",
-        "engineBuiltin": "Navigator",
+        "engineBuiltin": "Nexus",
         "noSteps": "此服务器不报告步骤，结果会一次性返回。",
         "guessCaps": "初步估算 · 直线",
         "aboutShorter": "约缩短%{distance}",

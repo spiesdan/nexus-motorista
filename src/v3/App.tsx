@@ -36,7 +36,6 @@ import { PushRegistration } from './push/PushRegistration';
 import { SocketProvider, PushContext, type SocketConfig, type PushSubscribe } from './realtime';
 import { navigationRef, flushPendingNavigation } from './navigation/navigationRef';
 import { linking } from './navigation/linking';
-import { hostedPreview } from './preview/hosted';
 import { useActiveOrderCount } from './data';
 import { preloadInitialScreens } from './extensions/app-screen-registry';
 import { IncomingOfferHost } from './offers/IncomingOffer';
@@ -131,7 +130,7 @@ export interface V3AppProps {
      * actually has — see `NavigatorAdapter.isReachable`.
      */
     isConnected?: boolean;
-    /** API host. Required so the single Fleetbase instance can be built. */
+    /** Host do BFF Nexus (obrigatório quando o backend for conectado). */
     host?: string;
     /**
      * SocketCluster connection. Absent, the app runs without realtime — every
@@ -281,7 +280,7 @@ export function V3App({
     onToggleOnline,
     breakSupported,
     isConnected,
-    host = 'https://api.fleetbase.io',
+    host = '',
     platformToken,
     userToken,
     onUnauthorized,
@@ -299,7 +298,7 @@ export function V3App({
     tracking,
     onSignIn,
     authMethods,
-    defaultAuthMethod = 'phone',
+    defaultAuthMethod = 'password',
     onLinkInstance,
     onUnlinkInstance,
     linkedHost,
@@ -375,7 +374,7 @@ export function V3App({
                                         <PushRegistration driverId={isAuthenticated ? driverId : undefined} deviceToken={deviceToken} />
                                         <BreakDuty isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
                                             <LocationProvider location={location} tracking={tracking}>
-                                            <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={hostedPreview ? undefined : linking}>
+                                            <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={linking}>
                                                 {isAuthenticated && !linkWaiting ? (
                                                     onboardingComplete ? (
                                                         <DriverSurface

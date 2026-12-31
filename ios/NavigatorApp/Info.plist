@@ -10,6 +10,7 @@
 	<string>en</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>pt-BR</string>
 		<string>en</string>
 		<string>es</string>
 		<string>fr</string>
@@ -45,7 +46,6 @@
 			<array>
 				<string>$(APP_LINK_PREFIX)</string>
 				<string>$(APP_IDENTIFIER)</string>
-				<string>com.googleusercontent.apps.$(GOOGLE_IOS_CLIENT_ID)</string>
 			</array>
 		</dict>
 	</array>
@@ -53,8 +53,6 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
-	<key>GIDClientID</key>
-	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationQueriesSchemes</key>
@@ -92,20 +90,6 @@
 		<true/>
 		<key>NSExceptionDomains</key>
 		<dict>
-			<key>fleetbase.engineering</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<false/>
-				<key>NSIncludesSubdomains</key>
-				<true/>
-			</dict>
-			<key>fleetbase.io</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<false/>
-				<key>NSIncludesSubdomains</key>
-				<true/>
-			</dict>
 			<key>localhost</key>
 			<dict>
 				<key>NSExceptionAllowsInsecureHTTPLoads</key>
@@ -114,25 +98,23 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>$(APP_NAME) uses the camera to take proof-of-delivery photos and to scan package barcodes when you complete a waypoint.</string>
+	<string>O $(APP_NAME) usa a câmera para tirar fotos de comprovante de entrega e ler códigos de barras ao concluir uma parada.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>$(APP_NAME) connects to your organization's Fleetbase server, which may run on your local network.</string>
+	<string>O $(APP_NAME) usa a rede local para desenvolvimento e diagnóstico da operação.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>While you're online, $(APP_NAME) shares your location with dispatch, including when the app is in the background, so they can see where you are and your waypoints arrive on time.</string>
+	<string>Enquanto você está em rota, o $(APP_NAME) compartilha sua localização com a operação, inclusive em segundo plano, para acompanhar sua entrega.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>While you're online, $(APP_NAME) shares your location with dispatch, including when the app is in the background, so they can see where you are and your waypoints arrive on time.</string>
+	<string>Enquanto você está em rota, o $(APP_NAME) compartilha sua localização com a operação, inclusive em segundo plano, para acompanhar sua entrega.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>$(APP_NAME) uses your location to show you on the map, arrive at waypoints and share where you are with dispatch while you're online.</string>
+	<string>O $(APP_NAME) usa sua localização para mostrar você no mapa, registrar chegadas e acompanhar a rota enquanto você está em rota.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>$(APP_NAME) uses the microphone to record voice messages you send in chat.</string>
+	<string>O $(APP_NAME) usa o microfone para mensagens de voz na conversa com a operação.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>$(APP_NAME) uses motion data to tell when you're driving, so it tracks your location accurately while saving battery.</string>
+	<string>O $(APP_NAME) usa dados de movimento para detectar quando você está dirigindo e economizar bateria.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>$(APP_NAME) attaches photos from your library as proof of delivery or evidence on an issue you report.</string>
+	<string>O $(APP_NAME) anexa fotos da sua galeria como comprovante de entrega ou evidência de uma ocorrência.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
-	<key>NSUserAuthenticationUsageDescription</key>
-	<string>Sign in with Apple is used to authenticate your account.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>TSLocationManagerLicense</key>

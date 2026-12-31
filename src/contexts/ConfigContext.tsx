@@ -75,7 +75,7 @@ export const ConfigProvider = ({ children }: { children: ReactNode }) => {
                 // sign-in routes only take a key).
                 // A linked server's key comes first: the build's own platform token belongs to the server it shipped for.
                 FLEETBASE_SIGN_IN_CREDENTIAL: instanceLinkedFleetbaseKey || config('FLEETBASE_PLATFORM_TOKEN') || config('FLEETBASE_KEY'),
-                SOCKETCLUSTER_HOST: instanceLinkedSocketclusterHost ?? config('SOCKETCLUSTER_HOST', 'socket.fleetbase.io'),
+                SOCKETCLUSTER_HOST: instanceLinkedSocketclusterHost ?? config('SOCKETCLUSTER_HOST', ''),
                 SOCKETCLUSTER_PORT: parseInt(instanceLinkedSocketclusterPort ?? config('SOCKETCLUSTER_PORT', '8000')),
                 SOCKETCLUSTER_SECURE: toBoolean(instanceLinkedSocketclusterSecure ?? config('SOCKETCLUSTER_SECURE', true)),
                 SOCKETCLUSTER_PATH: config('SOCKETCLUSTER_PATH', '/socketcluster/'),
