@@ -213,6 +213,9 @@ jobs:
                     fi
                   fi
                   echo "PODA_ANDROID_OK: 6 permissoes minimas presentes; 21 herdadas ausentes; sem usesCleartextTraffic; network_security_config sem cleartext" | tee ci-out/android-poda-check.txt
+                  # Gate de componentes exportados: alem do MainActivity (launcher), exported=true exige android:permission;
+                  # TSLocationManagerActivity e FcmInstanceIdListenerService devem existir com exported=false.
+                  node scripts/check-android-exported.mjs ci-out/android-manifest-xmltree.txt | tee ci-out/android-exported-check.txt
                   # Gate E1: bundle Hermes sem URL/mensagem/fluxo legado (UTF-8 + UTF-16LE) e com atribuicao/fonte.
                   unzip -p "$APK_OUT" assets/index.android.bundle > ci-out/index.android.bundle
                   node scripts/check-e1-bundle.mjs ci-out/index.android.bundle | tee ci-out/android-e1-bundle-check.txt
@@ -231,6 +234,7 @@ jobs:
                       ci-out/android-manifest-merger-debug-report.txt
                       ci-out/android-network-security-config.txt
                       ci-out/android-poda-check.txt
+                      ci-out/android-exported-check.txt
                       ci-out/android-js-bundle.txt
                       ci-out/android-apk-contents.txt
                       ci-out/android-e1-bundle-check.txt
@@ -248,9 +252,6 @@ jobs:
     ios_xtool:
         name: iOS xtool 2.0.0-beta.6 (spike; BLOQUEADO_INSUMO Xcode.xip/Apple/UDID)
         runs-on: ubuntu-24.04
-        env:
-            XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
-            XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
         timeout-minutes: 45
         steps:
             - name: Checkout
@@ -287,7 +288,7 @@ jobs:
                   sudo apt-get update
                   sudo apt-get install -y binutils libc6-dev libcurl4-openssl-dev libedit2 libpython3-dev libsqlite3-0 libxml2-dev libncurses-dev z3 pkg-config unzip zlib1g-dev
                   mkdir -p ci-out
-                  curl -fL --retry 3 \
+                  curl -fL --proto '=https' --tlsv1.2 --retry 3 \
                     "https://download.swift.org/swift-6.4.0-release/ubuntu2404/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE-ubuntu24.04.tar.gz" \
                     -o /tmp/swift-6.4.0.tar.gz
                   sha256sum /tmp/swift-6.4.0.tar.gz | tee ci-out/swift-sha256.log
@@ -303,7 +304,7 @@ jobs:
             - name: Install xtool 2.0.0-beta.6 (pinned AppImage, no FUSE)
               run: |
                   mkdir -p ci-out
-                  curl -fL --retry 3 \
+                  curl -fL --proto '=https' --tlsv1.2 --retry 3 \
                     "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.6/xtool-x86_64.AppImage" \
                     -o /tmp/xtool.AppImage
                   chmod +x /tmp/xtool.AppImage
@@ -370,17 +371,32 @@ jobs:
                   fi
                   exit 0
 
+            - name: Detectar presenca de XCODE_XIP_URL + XCODE_XIP_SHA256 (sem ecoar valores)
+              id: xip_cfg
+              env:
+                  XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+              run: |
+                  if [ -n "$XCODE_XIP_URL" ] && [ -n "$XCODE_XIP_SHA256" ]; then
+                    echo "ok=1" >> "$GITHUB_OUTPUT"
+                    echo "sha256=$XCODE_XIP_SHA256" >> "$GITHUB_OUTPUT"
+                    echo "xcode_xip_cfg=completo (URL+SHA256 presentes; valores nao ecoados)"
+                  else
+                    echo "ok=0" >> "$GITHUB_OUTPUT"
+                    echo "xcode_xip_cfg=incompleto (ao menos um de XCODE_XIP_URL/XCODE_XIP_SHA256 ausente)"
+                  fi
+
             - name: Cache Xcode.xip (somente com XCODE_XIP_URL + XCODE_XIP_SHA256)
               id: xcode_cache
-              if: env.XCODE_XIP_URL != '' && env.XCODE_XIP_SHA256 != ''
+              if: steps.xip_cfg.outputs.ok == '1'
               uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
               with:
                   path: ${{ runner.temp }}/xcode-cache/Xcode.xip
-                  key: xcode-27.1-${{ env.XCODE_XIP_SHA256 }}
+                  key: xcode-27.1-${{ steps.xip_cfg.outputs.sha256 }}
                   restore-keys: ''
 
             - name: Baixar e verificar Xcode.xip (URL privada + sha256; segredo nunca em log)
-              if: env.XCODE_XIP_URL != '' && env.XCODE_XIP_SHA256 != '' && steps.xcode_cache.outputs.cache-hit != 'true'
+              if: steps.xip_cfg.outputs.ok == '1' && steps.xcode_cache.outputs.cache-hit != 'true'
               env:
                   XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
                   XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
@@ -388,7 +404,8 @@ jobs:
                   set -euo pipefail
                   mkdir -p ci-out "$RUNNER_TEMP/xcode-cache" "$RUNNER_TEMP/private"
                   chmod 700 "$RUNNER_TEMP/xcode-cache" "$RUNNER_TEMP/private"
-                  curl -fL --retry 3 --retry-delay 5 "$XCODE_XIP_URL" -o "$RUNNER_TEMP/private/Xcode.xip"
+                  # URL vai por stdin (-K -) para nao aparecer em argv; https obrigatorio; redacao final cobre logs.
+                  printf 'url = "%s"\n' "$XCODE_XIP_URL" | curl -fL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -K - -o "$RUNNER_TEMP/private/Xcode.xip"
                   echo "${XCODE_XIP_SHA256}  $RUNNER_TEMP/private/Xcode.xip" | sha256sum -c - > ci-out/xcode-xip-sha256.log
                   cat ci-out/xcode-xip-sha256.log
                   mv "$RUNNER_TEMP/private/Xcode.xip" "$RUNNER_TEMP/xcode-cache/Xcode.xip"
@@ -411,8 +428,9 @@ jobs:
                     echo "xtool_pin=2.0.0-beta.6"
                     echo "xtool_sha256=3a722e288c298378ca796495f5a50a27f0dc2f39690935d019073b5125a76f39"
                     echo "swift_toolchain=6.4.0"
-                    echo "ruby=$(bundle exec ruby -v)"
-                    echo "cocoapods=$(bundle exec pod --version)"
+                    # versoes lidas do log do step sem segredos; nenhum script de dependencia roda com secrets no env
+                    echo "ruby=$(sed -n '2p' ci-out/constraints.log)"
+                    echo "cocoapods=$(sed -n '1p' ci-out/constraints.log)"
                     echo "xcode_xip_url_secret=$([ -n "$XCODE_XIP_URL" ] && echo presente || echo ausente)"
                     echo "xcode_xip_sha256_secret=$([ -n "$XCODE_XIP_SHA256" ] && echo presente || echo ausente)"
                     echo "xcode_xip_cache_hit=${{ steps.xcode_cache.outputs.cache-hit }}"
@@ -485,7 +503,8 @@ jobs:
                   SHA="$HEAD_SHA"
                   cp "$IPA" "ci-out/nexus-motorista-ios-${SHA}-signed.ipa"
                   test -s "ci-out/nexus-motorista-ios-${SHA}-signed.ipa"
-                  sha256sum "ci-out/nexus-motorista-ios-${SHA}-signed.ipa" | tee ci-out/ios-ipa.sha256
+                  # basename relativo ao diretorio extraido do artifact: sha256sum -c ios-ipa.sha256 passa sem ajuste
+                  (cd ci-out && sha256sum "nexus-motorista-ios-${SHA}-signed.ipa" > ios-ipa.sha256 && sha256sum -c ios-ipa.sha256)
                   echo "ipa_sha256=$(cut -d' ' -f1 ci-out/ios-ipa.sha256)" | tee -a ci-out/ios-xtool-status.log
 
             - name: Upload IPA assinado (artefato de teste; sem loja)
@@ -499,6 +518,49 @@ jobs:
                       ci-out/xcode-xip-sha256.log
                   retention-days: 7
                   if-no-files-found: ignore
+
+            - name: Redigir segredos dos logs iOS antes do upload (artifact nao e mascarado pelo runner)
+              if: always()
+              env:
+                  XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+                  APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+                  IOS_TEST_DEVICE_UDID: ${{ secrets.IOS_TEST_DEVICE_UDID }}
+                  IOS_TEST_DEVICE_NAME: ${{ secrets.IOS_TEST_DEVICE_NAME }}
+              run: |
+                  python3 - <<'PY'
+                  import base64, os, pathlib, re
+                  keys = ('XCODE_XIP_URL', 'XCODE_XIP_SHA256', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER_ID',
+                          'APPLE_API_KEY_P8_BASE64', 'IOS_TEST_DEVICE_UDID', 'IOS_TEST_DEVICE_NAME')
+                  vals = [os.environ.get(k, '') for k in keys]
+                  vals = [v for v in vals if v]
+                  extra = []
+                  for v in list(vals):
+                      try:
+                          d = base64.b64decode(v, validate=True)
+                          if len(d) > 40:
+                              extra.append(d.decode('utf-8', 'ignore'))
+                      except Exception:
+                          pass
+                  needles = sorted(set(vals + extra), key=len, reverse=True)
+                  changed = 0
+                  for p in pathlib.Path('ci-out').glob('*.log'):
+                      try:
+                          s = p.read_text(errors='replace')
+                      except Exception:
+                          continue
+                      o = s
+                      for n in needles:
+                          if n:
+                              s = s.replace(n, '[REDACTADO]')
+                      s = re.sub(r'-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----', '[REDACTADO]', s, flags=re.S)
+                      if s != o:
+                          p.write_text(s)
+                          changed += 1
+                  print(f'redacao_logs_ios=ok (arquivos_alterados={changed}; valores nunca ecoados)')
+                  PY
 
             - name: Upload iOS xtool logs
               if: always()

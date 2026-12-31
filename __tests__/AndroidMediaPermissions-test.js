@@ -40,6 +40,13 @@ test('Android manifest does not request broad photo or video library access', ()
     ]) {
         expect(manifest).toContain(`android:name="${externa}" tools:node="remove"`);
     }
+    // Hardening P5: componentes herdados exportados sem permission sao forcados a exported=false no merge.
+    expect(manifest).toMatch(
+        /<activity\s+android:name="com\.transistorsoft\.locationmanager\.activity\.TSLocationManagerActivity"\s+android:exported="false"\s+tools:replace="android:exported"/,
+    );
+    expect(manifest).toMatch(
+        /<service\s+android:name="com\.wix\.reactnativenotifications\.fcm\.FcmInstanceIdListenerService"\s+android:exported="false"\s+tools:replace="android:exported"/,
+    );
     const debugManifest = fs.readFileSync(path.join(__dirname, '..', 'android', 'app', 'src', 'debug', 'AndroidManifest.xml'), 'utf8');
     expect(debugManifest).not.toContain('usesCleartextTraffic');
     const networkConfig = fs.readFileSync(path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res', 'xml', 'network_security_config.xml'), 'utf8');

@@ -63,6 +63,19 @@
     <!-- Buttons on Nexus Motorista notifications (arrival, message reply, offer), answered without opening the app. -->
     <receiver android:name=".push.PushActionReceiver" android:exported="false" />
     <service android:name=".push.PushActionTaskService" android:exported="false" />
+    <!-- P5 hardening: componentes herdados de libs vinham exportados sem permission no manifesto mesclado.
+         Mantem os componentes (tracking/notificacoes seguem usando) e forca exported=false via merger.
+         TSLocationManagerActivity: activity transitoria de dialogos de localizacao, sem intent-filter.
+         FcmInstanceIdListenerService: FirebaseMessagingService do react-native-notifications; a doc
+         oficial do FirebaseMessagingService recomenda exported=false com o intent-filter MESSAGING_EVENT. -->
+    <activity
+      android:name="com.transistorsoft.locationmanager.activity.TSLocationManagerActivity"
+      android:exported="false"
+      tools:replace="android:exported" />
+    <service
+      android:name="com.wix.reactnativenotifications.fcm.FcmInstanceIdListenerService"
+      android:exported="false"
+      tools:replace="android:exported" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/colorAccent" />
     <meta-data android:name="com.transistorsoft.locationmanager.license" android:value="@string/TRANSISTORSOFT_LICENSE_KEY_ANDROID" />

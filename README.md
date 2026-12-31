@@ -29,6 +29,13 @@ em PRs próprios no `spiesdan/nexus`).
 - **Android standalone:** `assembleDebug` embute o JS bundle (`assets/index.android.bundle`), sem cleartext
   (`network_security_config` e manifesto mesclado sem `usesCleartextTraffic`) e com poda de permissões herdadas
   (só INTERNET, ACCESS_NETWORK_STATE, localização fina/aproximada, CAMERA e POST_NOTIFICATIONS).
+- **Componentes exportados (hardening):** `TSLocationManagerActivity` (activity transitória de diálogos de
+  localização, sem intent-filter) e `FcmInstanceIdListenerService` (serviço FCM do `react-native-notifications`)
+  vinham `exported=true` sem `android:permission` nas libs; o `AndroidManifest.xml` do app força
+  `android:exported="false"` via `tools:replace`, mantendo os componentes e os intent-filters do FCM (a doc do
+  `FirebaseMessagingService` recomenda `exported=false` com `MESSAGING_EVENT`). O gate `scripts/check-android-exported.mjs`
+  roda no manifesto mesclado (`android-exported-check.txt` no artifact): só `MainActivity` (launcher) e componentes
+  com `android:permission` podem ficar exportados.
 - **Rede/BFF (E1):** `NEXUS_BFF_ORIGIN` é a única origem HTTPS aceita no build; o cliente monta
   `/api/v1/expedicao/motorista-app/**` e rejeita host/rota fora do prefixo. Vazio = app inicia sem rede
   (sem default externo). `@fleetbase/sdk` é patchado via `yarn patch` (host explícito/fail-closed);
@@ -37,14 +44,22 @@ em PRs próprios no `spiesdan/nexus`).
   "Código-fonte (AGPL)".
 - **Artefatos são instaláveis apenas para teste** (APK debug por sideload; IPA assinado para iPhone real via xtool).
   **Sem App Store Connect/TestFlight, Google Play Console, lojas, tag, release ou deploy.**
-- **Integridade do APK:** `android-apk.sha256` usa caminho relativo ao diretório extraído do artifact;
-  `sha256sum -c android-apk.sha256` valida o APK no mesmo diretório.
+  O APK de teste é **debug** (`debuggable=true`, assinado com certificado de debug e `debug-overrides` confiando CAs
+  do usuário) — aceito conscientemente para sideload de teste; a futura build de sideload de produção/release exigirá
+  `debuggable=false`, assinatura própria e remoção desse `debug-overrides` (não é bloqueio desta base).
+- **Integridade dos artefatos:** `android-apk.sha256` e `ios-ipa.sha256` usam caminho relativo (basename)
+  ao diretório extraído do artifact; `sha256sum -c android-apk.sha256` / `sha256sum -c ios-ipa.sha256`
+  validam o binário no mesmo diretório.
 
 ### Insumos iOS (7) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
 
 1. `XCODE_XIP_URL` — URL https privada de leitura do Xcode.xip 27.1 (presigned de longa duração ou token read-only).
-2. `XCODE_XIP_SHA256` — sha256 esperado do Xcode.xip; o CI baixa com `curl -fL`, confere o hash (falha explícita se divergir),
+2. `XCODE_XIP_SHA256` — sha256 esperado do Xcode.xip; o CI baixa com `curl -fL --proto '=https' --tlsv1.2`
+   (URL passada por stdin via `-K -`, fora do argv), confere o hash (falha explícita se divergir),
    cacheia com `actions/cache` (`key: xcode-27.1-<sha256>`) e remove o `.xip` do runner após a extração.
+   Esses dois secrets ficam no `env` apenas dos steps que baixam/verificam o `.xip` (nunca no job inteiro,
+   nem em `yarn install`/`bundle install`/`pod install`). Antes do upload, `ios-xtool-logs` passa por redação
+   dos 7 valores de secret (e de blocos de chave privada) em `ci-out/*.log`; o artifact não é mascarado pelo runner.
 3. `APPLE_API_KEY_P8_BASE64` — chave `.p8` da App Store Connect API Key em base64.
 4. `APPLE_API_KEY_ID` — Key ID da API Key.
 5. `APPLE_API_ISSUER_ID` — Issuer ID da API Key.
@@ -52,7 +67,8 @@ em PRs próprios no `spiesdan/nexus`).
 7. `IOS_TEST_DEVICE_NAME` — nome do iPhone de teste.
 
 Fluxo quando os 7 existem: `xtool auth login --mode key` (stdin, sem eco) → `xtool xcode install <Xcode.xip>` →
-`xtool dev build --ipa --sign --configuration release` em `ios/` → artifact `nexus-motorista-ios-<sha>-signed.ipa` + `ios-ipa.sha256`.
+`xtool dev build --ipa --sign --configuration release` em `ios/` → artifact `nexus-motorista-ios-<sha>-signed.ipa` + `ios-ipa.sha256`
+(checksum com basename relativo, gerado e conferido com `sha256sum -c` dentro de `ci-out/`).
 Sem os insumos, o job iOS termina vermelho explícito com `BLOQUEADO_INSUMO: falta Xcode.xip do dono (e Apple ID/UDID para IPA assinado)`
 e nenhum IPA/artefato é publicado. O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod install`, não compila nem assina.
 
