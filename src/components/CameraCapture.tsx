@@ -1,5 +1,3 @@
-// @ts-nocheck
-// Componente legado v2 (Fleetbase); sai com a árvore v2. Mantido só até a migração da captura de prova.
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Platform } from 'react-native';
 import { YStack, XStack, Button, Text, Image, Card, ScrollView } from 'tamagui';

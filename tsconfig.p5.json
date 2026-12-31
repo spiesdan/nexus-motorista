@@ -1,0 +1,15 @@
+{
+    "extends": "./tsconfig.v3.json",
+    "include": [
+        "src/v3/flag.ts",
+        "src/v3/branding/defaults.ts",
+        "src/v3/branding/resolve.ts",
+        "src/v3/branding/schema.ts",
+        "src/v3/branding/legacy-env.ts",
+        "src/v3/theme/palette.ts",
+        "src/v3/launch/LaunchCurtain.tsx",
+        "src/v3/update/versionPolicy.ts",
+        "navigator.brand.ts",
+        "navigator.extensions.ts"
+    ]
+}

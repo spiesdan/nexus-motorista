@@ -213,11 +213,18 @@ jobs:
                   yarn install --immutable
                   cp .env.example .env
 
-            - name: CocoaPods install on Linux (measured spike)
+            - name: CocoaPods install on Linux (measured spike; falha e' registrada, nao mascara insumos)
               run: |
                   mkdir -p .ci-out
-                  set -o pipefail
-                  (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) 2>&1 | tee .ci-out/ios-pod-install.log
+                  set +e
+                  (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) > .ci-out/ios-pod-install.log 2>&1
+                  POD_RC=$?
+                  tail -25 .ci-out/ios-pod-install.log
+                  echo "pod_install_rc=$POD_RC" | tee -a .ci-out/ios-xtool-status.log
+                  if [ "$POD_RC" != "0" ]; then
+                    echo "::warning::POD_INSTALL_FALHOU rc=$POD_RC (ver artifact ios-xtool-logs/ios-pod-install.log)"
+                  fi
+                  exit 0
 
             - name: Verificar insumos Apple/Xcode.xip e registrar bloqueio
               env:
@@ -234,8 +241,14 @@ jobs:
                     echo "xcode_xip_secret=$([ -n "$XTOOL_XCODE_XIP_BASE64" ] && echo presente || echo ausente)"
                     echo "apple_api_key_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
                   } | tee .ci-out/ios-xtool-status.log
+                  POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' .ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
+                  echo "pod_install_rc=${POD_RC:-unknown}" | tee -a .ci-out/ios-xtool-status.log
+                  if [ "${POD_RC:-1}" != "0" ]; then
+                    echo "BLOQUEIO_TECNICO_POD_INSTALL: CocoaPods no Linux falhou em use_react_native! porque xcodebuild nao existe no runner Linux (ver ios-pod-install.log). Swift 6.4.0 e xtool 2.0.0-beta.6 foram instalados/verificados. Alem disso, Xcode.xip/Apple Developer Program seguem como insumos do dono; build do .app/.ipa NAO executado e este job NAO e verde." | tee -a .ci-out/ios-xtool-status.log
+                    exit 1
+                  fi
                   if [ -z "$XTOOL_XCODE_XIP_BASE64" ] || [ -z "$APPLE_API_KEY_ID" ]; then
-                    echo "BLOQUEIO_INSUMO_XCODE_XIP: Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca) e Apple Developer Program/App Store Connect API Key (Team Key) sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; pod install foi executado ate o limite; o build do .app/.ipa NAO foi executado e este job NAO e verde." | tee -a .ci-out/ios-xtool-status.log
+                    echo "BLOQUEIO_INSUMO_XCODE_XIP: Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca) e Apple Developer Program/App Store Connect API Key (Team Key) sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; pod install concluiu; o build do .app/.ipa NAO foi executado e este job NAO e verde." | tee -a .ci-out/ios-xtool-status.log
                     exit 1
                   fi
                   echo "BLOQUEIO_INSUMO_XTOOL_SETUP: segredos presentes, mas o setup do xtool (Xcode.xip/Swift SDK darwin e auth Apple) ainda precisa ser executado com os insumos reais do dono; build IPA nao executado neste spike." | tee -a .ci-out/ios-xtool-status.log
