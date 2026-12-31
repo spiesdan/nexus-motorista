@@ -52,7 +52,7 @@ the upstream base.
 
 ## Escopo de lint e typecheck
 
-- `yarn typecheck` usa `tsconfig.p5.json`, escopado à superfície P5 alterada (flag, branding default/resolve/schema/legacy-env, paleta, LaunchCurtain, versionPolicy, brand/extensions). A árvore v3/v2 herdada do upstream v3.0.10 ainda tem erros de tipo e lint pré-existentes fora desse recorte (medição no CI: `CameraCapture`, `DocumentsScreen`, `OfferDeck`, `useVehicleRecords`, `use-app-theme`, telas de chat/hoje/detalhe etc.); ficam para a migração módulo a módulo, sem `@ts-nocheck` em arquivo herdado. `yarn lint` cobre a superfície P5 alterada (`App.tsx`, `navigator.brand.ts`, `navigator.extensions.ts`, `PreAuthFlow.tsx`, `flag.ts`).
+- `yarn typecheck` usa `tsconfig.p5.json`, escopado à superfície P5 alterada (flag, branding default/resolve/schema/legacy-env, paleta, LaunchCurtain, versionPolicy). A árvore v3/v2 herdada do upstream v3.0.10 ainda tem erros de tipo e lint pré-existentes fora desse recorte (medição no CI: `CameraCapture`, `DocumentsScreen`, `OfferDeck`, `useVehicleRecords`, `use-app-theme`, telas de chat/hoje/detalhe etc.); ficam para a migração módulo a módulo, sem `@ts-nocheck` em arquivo herdado. `yarn lint` cobre a superfície P5 alterada (`App.tsx`, `navigator.brand.ts`, `navigator.extensions.ts`, `PreAuthFlow.tsx`, `flag.ts`).
 - A árvore v2 legada (contextos usados pela ponte v3) ainda contém código Fleetbase/SDK que será
   removido/migrado na jornada de auth/BFF; o gate de marca cobre superfícies visíveis, não
   identificadores internos.
