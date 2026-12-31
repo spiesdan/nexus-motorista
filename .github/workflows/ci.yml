@@ -1,3 +1,6 @@
+# CI P5 nativo — artefatos INSTALAVEIS PARA TESTE (APK sideload; IPA assinado para iPhone real via xtool).
+# Fora de escopo: App Store Connect/TestFlight, Google Play Console, fichas/prints/revisao de loja, Play App Signing, rollout, tag/release/deploy.
+# Sem os insumos do dono (Xcode.xip + Apple ID/API Key + UDID), o job iOS falha explicito com BLOQUEADO_INSUMO e nunca fica verde sem IPA assinado.
 name: CI P5 nativo (Android + iOS xtool)
 
 on:
