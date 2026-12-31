@@ -238,6 +238,30 @@ jobs:
                   yarn install --immutable
                   cp .env.example .env
 
+            - name: Shim de preflight xcodebuild -version (NAO compila; so destrava check_minimum_required_xcode do pod install)
+              run: |
+                  mkdir -p ci-out "$RUNNER_TEMP/xcodebuild-shim"
+                  cat > "$RUNNER_TEMP/xcodebuild-shim/xcodebuild" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # SHIM DE PREFLIGHT, NAO E TOOLCHAIN: ReactNativePodsUtils.check_minimum_required_xcode
+                  # chama `xcodebuild -version` durante o pod install; no Linux nao existe xcodebuild.
+                  # Qualquer outra invocacao falha de proposito: isto NAO compila nada.
+                  if [ "$#" -eq 1 ] && [ "$1" = "-version" ]; then
+                    echo "Xcode 16.4"
+                    echo "Build version 16F6"
+                    exit 0
+                  fi
+                  echo "xcodebuild-shim(preflight): invocacao nao suportada: $* -- compilacao exige Xcode/xcodebuild real (BLOQUEADO_INSUMO)" >&2
+                  exit 127
+                  SHIM
+                  chmod +x "$RUNNER_TEMP/xcodebuild-shim/xcodebuild"
+                  echo "$RUNNER_TEMP/xcodebuild-shim" >> "$GITHUB_PATH"
+                  {
+                    echo "xcodebuild_shim=preflight-apenas (responde -version com Xcode 16.4/Build 16F6 para o check_minimum_required_xcode >=16.1 do RN 0.86.3; NAO compila; demais args exit 127)"
+                    echo "xcodebuild_shim_dir=$RUNNER_TEMP/xcodebuild-shim"
+                    PATH="$RUNNER_TEMP/xcodebuild-shim:$PATH" xcodebuild -version
+                  } | tee ci-out/xcodebuild-shim.log
+
             - name: CocoaPods install on Linux (measured spike; falha e' registrada, nao mascara insumos)
               run: |
                   mkdir -p ci-out
@@ -247,6 +271,7 @@ jobs:
                   POD_RC=$?
                   tail -25 ci-out/ios-pod-install.log
                   echo "pod_install_rc=$POD_RC" | tee -a ci-out/ios-xtool-status.log
+                  echo "pod_install_com_xcodebuild_shim=preflight-apenas (nao compila)" | tee -a ci-out/ios-xtool-status.log
                   if [ "$POD_RC" != "0" ]; then
                     echo "::warning::POD_INSTALL_FALHOU rc=$POD_RC (ver artifact ios-xtool-logs/ios-pod-install.log)"
                   fi
@@ -271,11 +296,11 @@ jobs:
                   POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
                   echo "pod_install_rc=${POD_RC:-unknown}" | tee -a ci-out/ios-xtool-status.log
                   if [ "${POD_RC:-1}" != "0" ]; then
-                    echo "BLOQUEADO_INSUMO: CocoaPods no Linux falhou em use_react_native! porque xcodebuild nao existe no runner Linux (ver ios-pod-install.log). Swift 6.4.0 e xtool 2.0.0-beta.6 foram instalados/verificados. Alem disso, Xcode.xip 27.1/Apple ID ou Apple Developer Program (API Key paga)/UDID+Device Name do iPhone de teste seguem como insumos do dono; IPA assinado (xtool dev build --ipa --sign --configuration release --device-udid ... --device-name ...) e prova de instalacao via xtool install/usbmuxd NAO executados; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: CocoaPods no Linux falhou no pod install mesmo com o shim de preflight xcodebuild -version (ver ios-pod-install.log). Swift 6.4.0 e xtool 2.0.0-beta.6 foram instalados/verificados; o shim e so de preflight (nao compila). Alem disso, Xcode.xip 27.1/Apple ID ou Apple Developer Program (API Key paga)/UDID+Device Name do iPhone de teste seguem como insumos do dono; IPA assinado (xtool dev build --ipa --sign --configuration release --device-udid ... --device-name ...) e prova de instalacao via xtool install/usbmuxd NAO executados; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
                     exit 1
                   fi
                   if [ -z "$XTOOL_XCODE_XIP_BASE64" ] || [ -z "$APPLE_API_KEY_ID" ]; then
-                    echo "BLOQUEADO_INSUMO: Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca), Apple ID/Apple Developer Program/App Store Connect API Key (Team Key) e UDID/Device Name do iPhone de teste sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; pod install concluiu; IPA assinado e instalavel NAO foi gerado; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: pod install concluiu com xcodebuild_shim=preflight-apenas (responde -version; NAO compila). Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca), Apple ID/Apple Developer Program/App Store Connect API Key (Team Key) e UDID/Device Name do iPhone de teste sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; o shim NAO substitui Xcode/xcodebuild real para compilar/assinar; IPA assinado e instalavel NAO foi gerado; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
                     exit 1
                   fi
                   echo "BLOQUEADO_INSUMO: segredos presentes, mas o setup do xtool (Xcode.xip/Swift SDK darwin e auth Apple) e o build/sign/instalacao do IPA ainda precisam ser executados com os insumos reais do dono (UDID/Device Name); IPA nao executado neste spike e este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
@@ -292,5 +317,6 @@ jobs:
                       ci-out/swift-version.log
                       ci-out/ios-pod-install.log
                       ci-out/ios-xtool-status.log
+                      ci-out/xcodebuild-shim.log
                   retention-days: 7
                   if-no-files-found: ignore
