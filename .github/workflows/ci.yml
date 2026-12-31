@@ -3,6 +3,8 @@ name: CI P5 nativo (Android + iOS xtool)
 on:
     pull_request:
     push:
+        branches:
+            - feat/p5-nativo-base
     workflow_dispatch:
 
 concurrency:
