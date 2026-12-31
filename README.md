@@ -25,6 +25,27 @@ em PRs próprios no `spiesdan/nexus`).
   os fluxos fora de escopo estão neutralizados no pré-login e o backend será ligado ao BFF Nexus nos próximos PRs.
 - **Sem build nativo local** (máquina de 8 GB): builds rodam só no CI Linux (`.github/workflows/ci.yml`).
   O job iOS roda até o limite de insumos e registra o bloqueio de Xcode.xip/Apple; não é declarado verde sem o insumo.
+- **Android standalone:** `assembleDebug` embute o JS bundle (`assets/index.android.bundle`), sem cleartext
+  (`network_security_config` e manifesto mesclado sem `usesCleartextTraffic`) e com poda de permissões herdadas
+  (só INTERNET, ACCESS_NETWORK_STATE, localização fina/aproximada, CAMERA e POST_NOTIFICATIONS).
+- **Artefatos são instaláveis apenas para teste** (APK debug por sideload; IPA assinado para iPhone real via xtool).
+  **Sem App Store Connect/TestFlight, Google Play Console, lojas, tag, release ou deploy.**
+
+### Insumos iOS (7) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
+
+1. `XCODE_XIP_URL` — URL https privada de leitura do Xcode.xip 27.1 (presigned de longa duração ou token read-only).
+2. `XCODE_XIP_SHA256` — sha256 esperado do Xcode.xip; o CI baixa com `curl -fL`, confere o hash (falha explícita se divergir),
+   cacheia com `actions/cache` (`key: xcode-27.1-<sha256>`) e remove o `.xip` do runner após a extração.
+3. `APPLE_API_KEY_P8_BASE64` — chave `.p8` da App Store Connect API Key em base64.
+4. `APPLE_API_KEY_ID` — Key ID da API Key.
+5. `APPLE_API_ISSUER_ID` — Issuer ID da API Key.
+6. `IOS_TEST_DEVICE_UDID` — UDID do iPhone real de teste (mascarado em logs/relatórios; instalação é passo manual do dono via `xtool install`/usbmuxd).
+7. `IOS_TEST_DEVICE_NAME` — nome do iPhone de teste.
+
+Fluxo quando os 7 existem: `xtool auth login --mode key` (stdin, sem eco) → `xtool xcode install <Xcode.xip>` →
+`xtool dev build --ipa --sign --configuration release` em `ios/` → artifact `nexus-motorista-ios-<sha>-signed.ipa` + `ios-ipa.sha256`.
+Sem os insumos, o job iOS termina vermelho explícito com `BLOQUEADO_INSUMO: falta Xcode.xip do dono (e Apple ID/UDID para IPA assinado)`
+e nenhum IPA/artefato é publicado. O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod install`, não compila nem assina.
 
 ## Desenvolvimento local (JS)
 

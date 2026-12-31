@@ -64,6 +64,11 @@ react {
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
     nodeExecutableAndArgs = [resolveNodeExecutable()]
+
+    /* Standalone P5: sem variantes "debuggable" para o bundle, o assembleDebug
+       tambem embute assets/index.android.bundle no APK (instalavel por sideload
+       sem depender do Metro/dev server). */
+    debuggableVariants = []
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
