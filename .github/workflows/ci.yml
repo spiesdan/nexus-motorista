@@ -224,7 +224,7 @@ jobs:
                     "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.6/xtool-x86_64.AppImage" \
                     -o /tmp/xtool.AppImage
                   chmod +x /tmp/xtool.AppImage
-                  sha256sum /tmp/xtool.AppImage | tee ci-out/xtool-sha256.log
+                  echo "3a722e288c298378ca796495f5a50a27f0dc2f39690935d019073b5125a76f39  /tmp/xtool.AppImage" | sha256sum -c - | tee ci-out/xtool-sha256.log
                   (cd /tmp && /tmp/xtool.AppImage --appimage-extract >/dev/null)
                   /tmp/squashfs-root/AppRun --help > ci-out/xtool-help.log 2>&1 || true
                   head -40 ci-out/xtool-help.log
@@ -258,6 +258,7 @@ jobs:
                   mkdir -p ci-out
                   {
                     echo "xtool_pin=2.0.0-beta.6"
+                    echo "xtool_sha256=3a722e288c298378ca796495f5a50a27f0dc2f39690935d019073b5125a76f39"
                     echo "swift_toolchain=6.4.0"
                     echo "ruby=$(bundle exec ruby -v)"
                     echo "cocoapods=$(bundle exec pod --version)"
