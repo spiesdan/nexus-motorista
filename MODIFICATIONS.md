@@ -50,6 +50,20 @@ the upstream base.
   `web/`, `preview/sample-data` e scripts web saem do recorte nativo (o shell web congelado
   #12/#14/#13 permanece como referência em suas branches). `docs/web.md` removido.
 
+- **Endurecimento alinhado à régua de Segurança P5 (2026-12-31):** `android:allowBackup="false"` e remoção de
+  `WRITE_EXTERNAL_STORAGE`/`RECEIVE_BOOT_COMPLETED`/`VIBRATE` do manifesto; `Info.plist` sem
+  `NSAllowsLocalNetworking`/exceções ATS, sem `UIBackgroundModes` e sem usage strings de localização
+  em background/microfone/movimento (GPS background e chat ficam para quando aprovados); entitlements
+  iOS vazios (sem `aps-environment`/Apple Sign-In); oferta literal **"Código-fonte (AGPL)"** visível
+  sem login na tela de boas-vindas; CI roda o gate de licença após o install, verifica licenças
+  transitivas bloqueadas sob `node_modules`, e publica APK com nome/sha256/badging (`nexus-motorista-android-<sha>.apk`);
+  `THIRD_PARTY_NOTICES`/`docs/licencas.md` registram xtool 2.0.0-beta.6 (MIT), Swift 6.4.0 (Apache-2.0
+  com Runtime Library Exception) e Xcode.xip como insumo do dono (não distribuído no repo).
+
+## Diff stat da base nativa
+
+`git diff 31b7695..HEAD --stat` (medido antes deste parágrafo): `255 files changed, 1348 insertions(+), 44564 deletions(-)`; reproduzível no head exato do PR.
+
 ## Escopo de lint e typecheck
 
 - `yarn typecheck` usa `tsconfig.p5.json`, escopado à superfície P5 alterada (flag, branding default/resolve/schema/legacy-env, paleta, LaunchCurtain, versionPolicy). A árvore v3/v2 herdada do upstream v3.0.10 ainda tem erros de tipo e lint pré-existentes fora desse recorte (medição no CI: `CameraCapture`, `DocumentsScreen`, `OfferDeck`, `useVehicleRecords`, `use-app-theme`, telas de chat/hoje/detalhe etc.); ficam para a migração módulo a módulo, sem `@ts-nocheck` em arquivo herdado. `yarn lint` cobre a superfície P5 alterada (`App.tsx`, `navigator.brand.ts`, `navigator.extensions.ts`, `PreAuthFlow.tsx`, `flag.ts`).

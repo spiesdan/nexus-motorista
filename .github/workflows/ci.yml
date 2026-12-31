@@ -49,14 +49,14 @@ jobs:
                   fi
                   SECRET_SCAN_RANGE="$BASE..HEAD" node scripts/check-secrets.mjs --history
 
-            - name: License / AGPL / identity scan
-              run: node scripts/check-licenses.mjs
-
             - name: Brand scan
               run: node scripts/check-brand.mjs
 
             - name: Install dependencies (immutable)
               run: yarn install --immutable
+
+            - name: License / AGPL / identity scan (after install)
+              run: node scripts/check-licenses.mjs
 
             - name: Typecheck (v3)
               run: yarn typecheck
@@ -126,12 +126,32 @@ jobs:
                   set -o pipefail
                   (cd android && ./gradlew assembleDebug --no-daemon --stacktrace) 2>&1 | tee .ci-out/android-assembleDebug.log
 
+            - name: Android artifact metadata (sha256 + badging)
+              if: success()
+              run: |
+                  SHA=$(git rev-parse HEAD)
+                  APK_SRC=android/app/build/outputs/apk/debug/app-debug.apk
+                  APK_OUT=".ci-out/nexus-motorista-android-${SHA}.apk"
+                  cp "$APK_SRC" "$APK_OUT"
+                  test -s "$APK_OUT"
+                  sha256sum "$APK_OUT" | tee .ci-out/android-apk.sha256
+                  AAPT=$(ls "$ANDROID_HOME"/build-tools/36.0.0/aapt "$ANDROID_HOME"/build-tools/36.0.0/aapt2 2>/dev/null | head -1)
+                  if [ -n "$AAPT" ]; then
+                    "$AAPT" dump badging "$APK_OUT" > .ci-out/android-badging.txt 2>&1 || true
+                    grep -E "^package:|uses-permission:|usesCleartextTraffic|debuggable" .ci-out/android-badging.txt | head -40 || true
+                  else
+                    echo "aapt/aapt2 nao encontrado em build-tools/36.0.0" > .ci-out/android-badging.txt
+                  fi
+
             - name: Upload Android APK
               if: success()
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
               with:
-                  name: android-debug-apk
-                  path: android/app/build/outputs/apk/debug/app-debug.apk
+                  name: nexus-motorista-android-${{ github.sha }}
+                  path: |
+                      .ci-out/nexus-motorista-android-*.apk
+                      .ci-out/android-apk.sha256
+                      .ci-out/android-badging.txt
                   retention-days: 7
 
             - name: Upload Android log
@@ -216,6 +236,7 @@ jobs:
             - name: CocoaPods install on Linux (measured spike; falha e' registrada, nao mascara insumos)
               run: |
                   mkdir -p .ci-out
+                  : > .ci-out/ios-xtool-status.log
                   set +e
                   (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) > .ci-out/ios-pod-install.log 2>&1
                   POD_RC=$?
@@ -240,7 +261,7 @@ jobs:
                     echo "cocoapods=$(bundle exec pod --version)"
                     echo "xcode_xip_secret=$([ -n "$XTOOL_XCODE_XIP_BASE64" ] && echo presente || echo ausente)"
                     echo "apple_api_key_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
-                  } | tee .ci-out/ios-xtool-status.log
+                  } | tee -a .ci-out/ios-xtool-status.log
                   POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' .ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
                   echo "pod_install_rc=${POD_RC:-unknown}" | tee -a .ci-out/ios-xtool-status.log
                   if [ "${POD_RC:-1}" != "0" ]; then

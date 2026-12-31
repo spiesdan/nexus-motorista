@@ -32,7 +32,7 @@ const FAILURE_KEY: Record<ProbeFailure, string> = {
     'invalid-url': 'connect.invalidUrl',
     insecure: 'connect.insecure',
     unreachable: 'connect.unreachable',
-    'not-fleetbase': 'connect.notFleetbase',
+    'not-fleetbase': 'connect.notNexus',
 };
 
 export function SelfHostedConnectionScreen({

@@ -59,8 +59,31 @@ if (fs.existsSync(nodeModules)) {
                 else if (/BSD/i.test(head)) lic = 'BSD';
             }
         }
-        if (!lic) { fail(`dependência sem licença declarada: ${dep}`); continue; }
+        if (!lic) { fail(`dependência direta sem licença declarada: ${dep}`); continue; }
         if (DENY.some((re) => re.test(lic))) fail(`licença incompatível: ${dep} (${lic})`);
     }
+    // Varredura transitiva (pacotes instalados): bloqueia licenças incompatíveis sob node_modules.
+    let checked = 0;
+    const walkModules = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+            if (!e.isDirectory()) continue;
+            const full = path.join(dir, e.name);
+            if (e.name === '.bin' || e.name === '.cache' || e.name === '.yarn-state.yml') continue;
+            if (e.name.startsWith('@')) { walkModules(full); continue; }
+            checked++;
+            const pj = path.join(full, 'package.json');
+            if (fs.existsSync(pj)) {
+                try {
+                    const dp = JSON.parse(fs.readFileSync(pj, 'utf8'));
+                    const raw = typeof dp.license === 'string' ? dp.license : dp.license?.type ?? (Array.isArray(dp.licenses) ? dp.licenses.map((x) => x?.type ?? x).join(' OR ') : '');
+                    if (raw && DENY.some((re) => re.test(raw))) fail(`licença transitiva incompatível: ${path.relative(nodeModules, full)} (${raw})`);
+                } catch {}
+            }
+            const nested = path.join(full, 'node_modules');
+            if (fs.existsSync(nested)) walkModules(nested);
+        }
+    };
+    walkModules(nodeModules);
+    console.log(`check-licenses: ${checked} pacote(s) transitivo(s) verificado(s) contra licenças bloqueadas`);
 }
 if (!process.exitCode) console.log('check-licenses: OK (AGPL-3.0-or-later, docs presentes, identidade Nexus, sem configs de terceiros no repo)');

@@ -7,7 +7,7 @@
  * bottom of the screen, so nothing depends on the map's height to be visible.
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
@@ -144,6 +144,20 @@ export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, orga
                             </BigButton>
                         )}
                     </YStack>
+                </Rise>
+
+                <Rise delay={1000}>
+                    <XStack justifyContent="center">
+                        <Body
+                            fontSize={12}
+                            textDecorationLine="underline"
+                            onPress={() => Linking.openURL('https://github.com/spiesdan/nexus-motorista')}
+                            accessibilityRole="link"
+                            testID="welcome-source-offer"
+                        >
+                            Código-fonte (AGPL)
+                        </Body>
+                    </XStack>
                 </Rise>
 
                 {onLink ? (

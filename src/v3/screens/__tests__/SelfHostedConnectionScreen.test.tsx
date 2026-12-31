@@ -121,7 +121,7 @@ describe('SelfHostedConnectionScreen', () => {
     it.each([
         ['invalid-url', 'typo'],
         ['unreachable', 'Nothing answered'],
-        ['not-fleetbase', 'not a Fleetbase server'],
+        ['not-fleetbase', 'not a Nexus server'],
     ] as const)('explains the %s failure', async (reason, phrase) => {
         const t = await mount(<SelfHostedConnectionScreen probe={prober({ ok: false, reason }) as never} />);
         type(t, 'input-host', 'something');

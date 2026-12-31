@@ -86,31 +86,11 @@
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-		<key>NSExceptionDomains</key>
-		<dict>
-			<key>localhost</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<true/>
-			</dict>
-		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>O $(APP_NAME) usa a câmera para tirar fotos de comprovante de entrega e ler códigos de barras ao concluir uma parada.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>O $(APP_NAME) usa a rede local para desenvolvimento e diagnóstico da operação.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Enquanto você está em rota, o $(APP_NAME) compartilha sua localização com a operação, inclusive em segundo plano, para acompanhar sua entrega.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Enquanto você está em rota, o $(APP_NAME) compartilha sua localização com a operação, inclusive em segundo plano, para acompanhar sua entrega.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>O $(APP_NAME) usa sua localização para mostrar você no mapa, registrar chegadas e acompanhar a rota enquanto você está em rota.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>O $(APP_NAME) usa o microfone para mensagens de voz na conversa com a operação.</string>
-	<key>NSMotionUsageDescription</key>
-	<string>O $(APP_NAME) usa dados de movimento para detectar quando você está dirigindo e economizar bateria.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>O $(APP_NAME) anexa fotos da sua galeria como comprovante de entrega ou evidência de uma ocorrência.</string>
 	<key>NSSupportsLiveActivities</key>
@@ -119,13 +99,6 @@
 	<true/>
 	<key>TSLocationManagerLicense</key>
 	<string>${TRANSISTORSOFT_LICENSE_KEY_IOS}</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-		<string>processing</string>
-		<string>location</string>
-		<string>fetch</string>
-	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>BootSplash</string>
 	<key>UIRequiredDeviceCapabilities</key>

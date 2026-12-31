@@ -106,3 +106,8 @@ Direct dependencies declared in package.json (license read from the installed pa
 Generated at build/audit time by Mobile from the installed lockfile. Any dependency
 without a declared license or with a license incompatible with AGPL-3.0-or-later
 fails scripts/check-licenses.mjs in CI.
+
+CI tools (not bundled in the app; used only by the Linux CI spike):
+- xtool 2.0.0-beta.6 (MIT) — https://github.com/xtool-org/xtool (AppImage pinned by URL/version in CI; not committed)
+- Swift 6.4.0 Linux toolchain (Apache-2.0 with Swift Runtime Library Exception) — pinned tarball from swift.org in CI
+- Xcode.xip / iOS SDK: owner-supplied Apple input; NOT stored, cached publicly, or redistributed in this repo. License/use on Linux is pending Legal/owner approval per P5/Security rule.
