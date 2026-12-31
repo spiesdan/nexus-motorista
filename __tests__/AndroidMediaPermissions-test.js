@@ -9,6 +9,5 @@ test('Android manifest does not request broad photo or video library access', ()
     expect(manifest).not.toContain('android.permission.WRITE_EXTERNAL_STORAGE');
     expect(manifest).not.toContain('android.permission.READ_PHONE_STATE');
     expect(manifest).toMatch(/android\.permission\.READ_EXTERNAL_STORAGE" tools:node="remove"/);
-    expect(manifest).not.toMatch(/android\.permission\.READ_EXTERNAL_STORAGE"/);
     expect(manifest).toContain('android:allowBackup="false"');
 });
