@@ -124,25 +124,25 @@ jobs:
             - name: Build Android debug APK (no local build; CI only)
               run: |
                   chmod +x android/gradlew
-                  mkdir -p .ci-out
+                  mkdir -p ci-out
                   set -o pipefail
-                  (cd android && ./gradlew assembleDebug --no-daemon --stacktrace) 2>&1 | tee .ci-out/android-assembleDebug.log
+                  (cd android && ./gradlew assembleDebug --no-daemon --stacktrace) 2>&1 | tee ci-out/android-assembleDebug.log
 
             - name: Android artifact metadata (sha256 + badging)
               if: success()
               run: |
                   SHA=$(git rev-parse HEAD)
                   APK_SRC=android/app/build/outputs/apk/debug/app-debug.apk
-                  APK_OUT=".ci-out/nexus-motorista-android-${SHA}.apk"
+                  APK_OUT="ci-out/nexus-motorista-android-${SHA}-debug.apk"
                   cp "$APK_SRC" "$APK_OUT"
                   test -s "$APK_OUT"
-                  sha256sum "$APK_OUT" | tee .ci-out/android-apk.sha256
+                  sha256sum "$APK_OUT" | tee ci-out/android-apk.sha256
                   AAPT=$(ls "$ANDROID_HOME"/build-tools/36.0.0/aapt "$ANDROID_HOME"/build-tools/36.0.0/aapt2 2>/dev/null | head -1)
                   if [ -n "$AAPT" ]; then
-                    "$AAPT" dump badging "$APK_OUT" > .ci-out/android-badging.txt 2>&1 || true
-                    grep -E "^package:|uses-permission:|usesCleartextTraffic|debuggable" .ci-out/android-badging.txt | head -40 || true
+                    "$AAPT" dump badging "$APK_OUT" > ci-out/android-badging.txt 2>&1 || true
+                    grep -E "^package:|uses-permission:|usesCleartextTraffic|debuggable" ci-out/android-badging.txt | head -40 || true
                   else
-                    echo "aapt/aapt2 nao encontrado em build-tools/36.0.0" > .ci-out/android-badging.txt
+                    echo "aapt/aapt2 nao encontrado em build-tools/36.0.0" > ci-out/android-badging.txt
                   fi
 
             - name: Upload Android APK
@@ -151,9 +151,9 @@ jobs:
               with:
                   name: nexus-motorista-android-${{ github.sha }}
                   path: |
-                      .ci-out/nexus-motorista-android-*.apk
-                      .ci-out/android-apk.sha256
-                      .ci-out/android-badging.txt
+                      ci-out/nexus-motorista-android-*.apk
+                      ci-out/android-apk.sha256
+                      ci-out/android-badging.txt
                   retention-days: 7
 
             - name: Upload Android log
@@ -161,12 +161,12 @@ jobs:
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
               with:
                   name: android-build-log
-                  path: .ci-out/android-assembleDebug.log
+                  path: ci-out/android-assembleDebug.log
                   retention-days: 7
                   if-no-files-found: ignore
 
     ios_xtool:
-        name: iOS xtool 2.0.0-beta.6 (spike; insumo Xcode.xip/Apple)
+        name: iOS xtool 2.0.0-beta.6 (spike; BLOQUEADO_INSUMO Xcode.xip/Apple/UDID)
         runs-on: ubuntu-24.04
         timeout-minutes: 45
         steps:
@@ -195,22 +195,22 @@ jobs:
             - name: Verify Ruby/CocoaPods constraints
               run: |
                   node -e "const g=require('fs').readFileSync('Gemfile','utf8'); if(!/ruby '>= 3\.1'/.test(g)||!/cocoapods', '>= 1\.16'/.test(g)) throw new Error('Gemfile fora do piso P5')"
-                  mkdir -p .ci-out
-                  bundle exec pod --version | tee .ci-out/constraints.log
-                  bundle exec ruby -v | tee -a .ci-out/constraints.log
+                  mkdir -p ci-out
+                  bundle exec pod --version | tee ci-out/constraints.log
+                  bundle exec ruby -v | tee -a ci-out/constraints.log
 
             - name: Install Swift 6.4.0 toolchain (Linux, pinned tarball)
               run: |
                   sudo apt-get update
                   sudo apt-get install -y binutils libc6-dev libcurl4-openssl-dev libedit2 libpython3-dev libsqlite3-0 libxml2-dev libncurses-dev z3 pkg-config unzip zlib1g-dev
-                  mkdir -p .ci-out
+                  mkdir -p ci-out
                   curl -fL --retry 3 \
                     "https://download.swift.org/swift-6.4.0-release/ubuntu2404/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE-ubuntu24.04.tar.gz" \
                     -o /tmp/swift-6.4.0.tar.gz
-                  sha256sum /tmp/swift-6.4.0.tar.gz | tee .ci-out/swift-sha256.log
+                  sha256sum /tmp/swift-6.4.0.tar.gz | tee ci-out/swift-sha256.log
                   tar -xzf /tmp/swift-6.4.0.tar.gz -C "$HOME"
                   echo "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH"
-                  "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin/swift" --version | tee .ci-out/swift-version.log
+                  "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin/swift" --version | tee ci-out/swift-version.log
 
             - name: Install usbmuxd / libimobiledevice tools
               run: |
@@ -219,16 +219,16 @@ jobs:
 
             - name: Install xtool 2.0.0-beta.6 (pinned AppImage, no FUSE)
               run: |
-                  mkdir -p .ci-out
+                  mkdir -p ci-out
                   curl -fL --retry 3 \
                     "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.6/xtool-x86_64.AppImage" \
                     -o /tmp/xtool.AppImage
                   chmod +x /tmp/xtool.AppImage
-                  sha256sum /tmp/xtool.AppImage | tee .ci-out/xtool-sha256.log
+                  sha256sum /tmp/xtool.AppImage | tee ci-out/xtool-sha256.log
                   (cd /tmp && /tmp/xtool.AppImage --appimage-extract >/dev/null)
-                  /tmp/squashfs-root/AppRun --help > .ci-out/xtool-help.log 2>&1 || true
-                  head -40 .ci-out/xtool-help.log
-                  swift --version | tee .ci-out/swift-version.log
+                  /tmp/squashfs-root/AppRun --help > ci-out/xtool-help.log 2>&1 || true
+                  head -40 ci-out/xtool-help.log
+                  swift --version | tee ci-out/swift-version.log
 
             - name: Install JS dependencies (immutable)
               run: |
@@ -237,25 +237,25 @@ jobs:
 
             - name: CocoaPods install on Linux (measured spike; falha e' registrada, nao mascara insumos)
               run: |
-                  mkdir -p .ci-out
-                  : > .ci-out/ios-xtool-status.log
+                  mkdir -p ci-out
+                  : > ci-out/ios-xtool-status.log
                   set +e
-                  (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) > .ci-out/ios-pod-install.log 2>&1
+                  (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) > ci-out/ios-pod-install.log 2>&1
                   POD_RC=$?
-                  tail -25 .ci-out/ios-pod-install.log
-                  echo "pod_install_rc=$POD_RC" | tee -a .ci-out/ios-xtool-status.log
+                  tail -25 ci-out/ios-pod-install.log
+                  echo "pod_install_rc=$POD_RC" | tee -a ci-out/ios-xtool-status.log
                   if [ "$POD_RC" != "0" ]; then
                     echo "::warning::POD_INSTALL_FALHOU rc=$POD_RC (ver artifact ios-xtool-logs/ios-pod-install.log)"
                   fi
                   exit 0
 
-            - name: Verificar insumos Apple/Xcode.xip e registrar bloqueio
+            - name: Verificar insumos Apple/Xcode.xip/UDID e registrar BLOQUEADO_INSUMO
               env:
                   XTOOL_XCODE_XIP_BASE64: ${{ secrets.XTOOL_XCODE_XIP_BASE64 }}
                   APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
                   APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
               run: |
-                  mkdir -p .ci-out
+                  mkdir -p ci-out
                   {
                     echo "xtool_pin=2.0.0-beta.6"
                     echo "swift_toolchain=6.4.0"
@@ -263,18 +263,18 @@ jobs:
                     echo "cocoapods=$(bundle exec pod --version)"
                     echo "xcode_xip_secret=$([ -n "$XTOOL_XCODE_XIP_BASE64" ] && echo presente || echo ausente)"
                     echo "apple_api_key_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
-                  } | tee -a .ci-out/ios-xtool-status.log
-                  POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' .ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
-                  echo "pod_install_rc=${POD_RC:-unknown}" | tee -a .ci-out/ios-xtool-status.log
+                  } | tee -a ci-out/ios-xtool-status.log
+                  POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
+                  echo "pod_install_rc=${POD_RC:-unknown}" | tee -a ci-out/ios-xtool-status.log
                   if [ "${POD_RC:-1}" != "0" ]; then
-                    echo "BLOQUEIO_TECNICO_POD_INSTALL: CocoaPods no Linux falhou em use_react_native! porque xcodebuild nao existe no runner Linux (ver ios-pod-install.log). Swift 6.4.0 e xtool 2.0.0-beta.6 foram instalados/verificados. Alem disso, Xcode.xip/Apple Developer Program seguem como insumos do dono; build do .app/.ipa NAO executado e este job NAO e verde." | tee -a .ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: CocoaPods no Linux falhou em use_react_native! porque xcodebuild nao existe no runner Linux (ver ios-pod-install.log). Swift 6.4.0 e xtool 2.0.0-beta.6 foram instalados/verificados. Alem disso, Xcode.xip 27.1/Apple ID ou Apple Developer Program (API Key paga)/UDID+Device Name do iPhone de teste seguem como insumos do dono; IPA assinado (xtool dev build --ipa --sign --configuration release --device-udid ... --device-name ...) e prova de instalacao via xtool install/usbmuxd NAO executados; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
                     exit 1
                   fi
                   if [ -z "$XTOOL_XCODE_XIP_BASE64" ] || [ -z "$APPLE_API_KEY_ID" ]; then
-                    echo "BLOQUEIO_INSUMO_XCODE_XIP: Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca) e Apple Developer Program/App Store Connect API Key (Team Key) sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; pod install concluiu; o build do .app/.ipa NAO foi executado e este job NAO e verde." | tee -a .ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca), Apple ID/Apple Developer Program/App Store Connect API Key (Team Key) e UDID/Device Name do iPhone de teste sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; pod install concluiu; IPA assinado e instalavel NAO foi gerado; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
                     exit 1
                   fi
-                  echo "BLOQUEIO_INSUMO_XTOOL_SETUP: segredos presentes, mas o setup do xtool (Xcode.xip/Swift SDK darwin e auth Apple) ainda precisa ser executado com os insumos reais do dono; build IPA nao executado neste spike." | tee -a .ci-out/ios-xtool-status.log
+                  echo "BLOQUEADO_INSUMO: segredos presentes, mas o setup do xtool (Xcode.xip/Swift SDK darwin e auth Apple) e o build/sign/instalacao do IPA ainda precisam ser executados com os insumos reais do dono (UDID/Device Name); IPA nao executado neste spike e este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
                   exit 1
 
             - name: Upload iOS xtool logs
@@ -283,10 +283,10 @@ jobs:
               with:
                   name: ios-xtool-logs
                   path: |
-                      .ci-out/xtool-help.log
-                      .ci-out/xtool-sha256.log
-                      .ci-out/swift-version.log
-                      .ci-out/ios-pod-install.log
-                      .ci-out/ios-xtool-status.log
+                      ci-out/xtool-help.log
+                      ci-out/xtool-sha256.log
+                      ci-out/swift-version.log
+                      ci-out/ios-pod-install.log
+                      ci-out/ios-xtool-status.log
                   retention-days: 7
                   if-no-files-found: ignore
