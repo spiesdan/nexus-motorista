@@ -351,10 +351,14 @@ jobs:
                   exit 0
 
             - name: Verificar insumos Apple/Xcode.xip/UDID e registrar BLOQUEADO_INSUMO
+              id: insumos
               env:
                   XTOOL_XCODE_XIP_BASE64: ${{ secrets.XTOOL_XCODE_XIP_BASE64 }}
                   APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
                   APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+                  APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+                  IOS_TEST_DEVICE_UDID: ${{ secrets.IOS_TEST_DEVICE_UDID }}
+                  IOS_TEST_DEVICE_NAME: ${{ secrets.IOS_TEST_DEVICE_NAME }}
               run: |
                   mkdir -p ci-out
                   {
@@ -364,20 +368,81 @@ jobs:
                     echo "ruby=$(bundle exec ruby -v)"
                     echo "cocoapods=$(bundle exec pod --version)"
                     echo "xcode_xip_secret=$([ -n "$XTOOL_XCODE_XIP_BASE64" ] && echo presente || echo ausente)"
-                    echo "apple_api_key_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
+                    echo "apple_api_key_id_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
+                    echo "apple_api_issuer_id_secret=$([ -n "$APPLE_API_ISSUER_ID" ] && echo presente || echo ausente)"
+                    echo "apple_api_key_p8_secret=$([ -n "$APPLE_API_KEY_P8_BASE64" ] && echo presente || echo ausente)"
+                    echo "ios_test_device_udid_secret=$([ -n "$IOS_TEST_DEVICE_UDID" ] && echo presente || echo ausente)"
+                    echo "ios_test_device_name_secret=$([ -n "$IOS_TEST_DEVICE_NAME" ] && echo presente || echo ausente)"
                   } | tee -a ci-out/ios-xtool-status.log
                   POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
                   echo "pod_install_rc=${POD_RC:-unknown}" | tee -a ci-out/ios-xtool-status.log
                   if [ "${POD_RC:-1}" != "0" ]; then
-                    echo "BLOQUEADO_INSUMO: CocoaPods no Linux falhou no pod install mesmo com o shim de preflight xcodebuild -version (ver ios-pod-install.log). Swift 6.4.0 e xtool 2.0.0-beta.6 foram instalados/verificados; o shim e so de preflight (nao compila). Alem disso, Xcode.xip 27.1/Apple ID ou Apple Developer Program (API Key paga)/UDID+Device Name do iPhone de teste seguem como insumos do dono; IPA assinado (xtool dev build --ipa --sign --configuration release --device-udid ... --device-name ...) e prova de instalacao via xtool install/usbmuxd NAO executados; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: pod install falhou no Linux mesmo com o shim de preflight xcodebuild -version (ver ios-pod-install.log); IPA assinado nao gerado; job vermelho." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: falta Xcode.xip do dono (e Apple ID/UDID para IPA assinado)" | tee -a ci-out/ios-xtool-status.log
                     exit 1
                   fi
-                  if [ -z "$XTOOL_XCODE_XIP_BASE64" ] || [ -z "$APPLE_API_KEY_ID" ]; then
-                    echo "BLOQUEADO_INSUMO: pod install concluiu com xcodebuild_shim=preflight-apenas (responde -version; NAO compila). Xcode.xip (Xcode 27.1, login Apple ID + aceite de licenca), Apple ID/Apple Developer Program/App Store Connect API Key (Team Key) e UDID/Device Name do iPhone de teste sao insumos do dono e nao existem no CI. xtool 2.0.0-beta.6 foi baixado e verificado; o shim NAO substitui Xcode/xcodebuild real para compilar/assinar; IPA assinado e instalavel NAO foi gerado; este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
+                  FALTA=""
+                  [ -z "$XTOOL_XCODE_XIP_BASE64" ] && FALTA="$FALTA Xcode.xip(XTOOL_XCODE_XIP_BASE64)"
+                  [ -z "$APPLE_API_KEY_ID" ] && FALTA="$FALTA APPLE_API_KEY_ID"
+                  [ -z "$APPLE_API_ISSUER_ID" ] && FALTA="$FALTA APPLE_API_ISSUER_ID"
+                  [ -z "$APPLE_API_KEY_P8_BASE64" ] && FALTA="$FALTA APPLE_API_KEY_P8_BASE64"
+                  [ -z "$IOS_TEST_DEVICE_UDID" ] && FALTA="$FALTA IOS_TEST_DEVICE_UDID"
+                  [ -z "$IOS_TEST_DEVICE_NAME" ] && FALTA="$FALTA IOS_TEST_DEVICE_NAME"
+                  if [ -n "$FALTA" ]; then
+                    echo "insumos_ok=0" >> "$GITHUB_OUTPUT"
+                    echo "BLOQUEADO_INSUMO: faltam insumos do dono:$FALTA; pod install concluiu (pod_install_rc=0) com xcodebuild_shim=preflight-apenas (NAO compila); IPA assinado NAO gerado; job vermelho de proposito, nunca verde sem IPA." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: falta Xcode.xip do dono (e Apple ID/UDID para IPA assinado)" | tee -a ci-out/ios-xtool-status.log
                     exit 1
                   fi
-                  echo "BLOQUEADO_INSUMO: segredos presentes, mas o setup do xtool (Xcode.xip/Swift SDK darwin e auth Apple) e o build/sign/instalacao do IPA ainda precisam ser executados com os insumos reais do dono (UDID/Device Name); IPA nao executado neste spike e este job NAO e verde." | tee -a ci-out/ios-xtool-status.log
-                  exit 1
+                  echo "insumos_ok=1" >> "$GITHUB_OUTPUT"
+                  echo "insumos_ok=1 (todos os secrets presentes; build do IPA assinado roda no proximo passo)" | tee -a ci-out/ios-xtool-status.log
+
+            - name: Build e assinatura do IPA com xtool (somente com insumos do dono; sem lojas)
+              if: steps.insumos.outputs.insumos_ok == '1'
+              env:
+                  XTOOL_XCODE_XIP_BASE64: ${{ secrets.XTOOL_XCODE_XIP_BASE64 }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+                  APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+                  IOS_TEST_DEVICE_UDID: ${{ secrets.IOS_TEST_DEVICE_UDID }}
+                  IOS_TEST_DEVICE_NAME: ${{ secrets.IOS_TEST_DEVICE_NAME }}
+              run: |
+                  set -euo pipefail
+                  mkdir -p ci-out "$RUNNER_TEMP/private"
+                  chmod 700 "$RUNNER_TEMP/private"
+                  printf '%s' "$XTOOL_XCODE_XIP_BASE64" | base64 -d > "$RUNNER_TEMP/private/Xcode.xip"
+                  printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 -d > "$RUNNER_TEMP/private/apple-api-key.p8"
+                  chmod 600 "$RUNNER_TEMP/private/Xcode.xip" "$RUNNER_TEMP/private/apple-api-key.p8"
+                  XTOOL=/tmp/squashfs-root/AppRun
+                  # xtool 2.0.0-beta.6: `auth login --mode key` le Key ID/Issuer ID/Key path do stdin; nada de segredo em log
+                  printf '%s\n%s\n%s\n' "$APPLE_API_KEY_ID" "$APPLE_API_ISSUER_ID" "$RUNNER_TEMP/private/apple-api-key.p8" \
+                    | "$XTOOL" auth login --mode key > ci-out/ios-auth.log 2>&1
+                  echo "xtool_auth=ok (modo key)" | tee -a ci-out/ios-xtool-status.log
+                  "$XTOOL" xcode install "$RUNNER_TEMP/private/Xcode.xip" > ci-out/ios-xcode-install.log 2>&1
+                  "$XTOOL" xcode status | tee -a ci-out/ios-xtool-status.log
+                  echo "xtool_xcode=installed" | tee -a ci-out/ios-xtool-status.log
+                  echo "ios_test_device=presente (UDID/nome nos secrets; nao ecoados)" | tee -a ci-out/ios-xtool-status.log
+                  # 2.0.0-beta.6: `dev build` tem --ipa --sign --configuration release (e --triple); nao tem --device-udid/--device-name
+                  # (esses sao -u/--udid em `dev run`/`install`, que exigem iPhone USB presente; UDID/nome ficam registrados como insumo para a prova de instalacao).
+                  ( cd ios && "$XTOOL" dev build --ipa --sign --configuration release ) 2>&1 | tee ci-out/ios-xtool-build.log
+                  IPA=$(find . -name '*.ipa' -newer ci-out/ios-xtool-status.log | head -1)
+                  test -n "$IPA"
+                  SHA=$(git rev-parse HEAD)
+                  cp "$IPA" "ci-out/nexus-motorista-ios-${SHA}-signed.ipa"
+                  test -s "ci-out/nexus-motorista-ios-${SHA}-signed.ipa"
+                  sha256sum "ci-out/nexus-motorista-ios-${SHA}-signed.ipa" | tee ci-out/ios-ipa.sha256
+                  echo "ipa_sha256=$(cut -d' ' -f1 ci-out/ios-ipa.sha256)" | tee -a ci-out/ios-xtool-status.log
+
+            - name: Upload IPA assinado (artefato de teste; sem loja)
+              if: steps.insumos.outputs.insumos_ok == '1'
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: nexus-motorista-ios-${{ github.sha }}
+                  path: |
+                      ci-out/nexus-motorista-ios-*.ipa
+                      ci-out/ios-ipa.sha256
+                  retention-days: 7
+                  if-no-files-found: ignore
 
             - name: Upload iOS xtool logs
               if: always()
@@ -391,5 +456,9 @@ jobs:
                       ci-out/ios-pod-install.log
                       ci-out/ios-xtool-status.log
                       ci-out/xcodebuild-shim.log
+                      ci-out/ios-auth.log
+                      ci-out/ios-xcode-install.log
+                      ci-out/ios-xtool-build.log
+                      ci-out/ios-ipa.sha256
                   retention-days: 7
                   if-no-files-found: ignore
