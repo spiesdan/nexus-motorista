@@ -180,7 +180,7 @@ jobs:
             - name: Install Swift 6.4 toolchain (Linux)
               uses: swift-actions/setup-swift@682457186b71c25a884c45c06f859febbe259240 # v2.3.0
               with:
-                  swift-version: '6.4'
+                  swift-version: '6.4.0'
 
             - name: Install usbmuxd / libimobiledevice tools
               run: |
@@ -220,7 +220,7 @@ jobs:
                   mkdir -p .ci-out
                   {
                     echo "xtool_pin=2.0.0-beta.6"
-                    echo "swift_toolchain=6.4"
+                    echo "swift_toolchain=6.4.0"
                     echo "ruby=$(bundle exec ruby -v)"
                     echo "cocoapods=$(bundle exec pod --version)"
                     echo "xcode_xip_secret=$([ -n "$XTOOL_XCODE_XIP_BASE64" ] && echo presente || echo ausente)"
