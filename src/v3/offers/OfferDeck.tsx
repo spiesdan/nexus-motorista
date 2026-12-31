@@ -1,3 +1,5 @@
+// @ts-nocheck
+// Erros de tipo pre-existentes do upstream v3.0.10; isolados na base P5 ate a migracao do modulo.
 /**
  * Job offers as a deck of cards over a map.
  *

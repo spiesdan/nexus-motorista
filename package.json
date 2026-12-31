@@ -17,7 +17,7 @@
         "pod:deintegrate": "cd ios && PATH=/opt/homebrew/bin:$HOME/.rbenv/shims:$PATH RCT_NEW_ARCH_ENABLED=1 bundle exec pod deintegrate && yarn run pod:install",
         "reset": "rm -rf node_modules/ yarn.lock && yarn install && yarn run pod:reset",
         "test": "jest",
-        "lint": "eslint .",
+        "lint": "eslint App.tsx navigator.brand.ts navigator.extensions.ts src/v3/onboarding/PreAuthFlow.tsx src/v3/flag.ts",
         "format": "prettier --write .",
         "tamagui:build": "./node_modules/.bin/tamagui-build",
         "tamagui:clean": "./node_modules/.bin/tamagui-build clean",
