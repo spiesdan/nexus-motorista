@@ -254,12 +254,25 @@ jobs:
                   echo "xcodebuild-shim(preflight): invocacao nao suportada: $* -- compilacao exige Xcode/xcodebuild real (BLOQUEADO_INSUMO)" >&2
                   exit 127
                   SHIM
-                  chmod +x "$RUNNER_TEMP/xcodebuild-shim/xcodebuild"
+                  cat > "$RUNNER_TEMP/xcodebuild-shim/command" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # SHIM DE PREFLIGHT (NAO e toolchain): RN 0.86.3 utils.rb:110 chama backtick
+                  # `command -v ccache`; no Ruby 3.2 do runner o backtick executa argv sem shell
+                  # e `command` e builtin. Responde apenas -v ccache como ausente (exit 1).
+                  if [ "$#" -eq 2 ] && [ "$1" = "-v" ] && [ "$2" = "ccache" ]; then
+                    exit 1
+                  fi
+                  echo "command-shim(preflight): invocacao nao suportada: $*" >&2
+                  exit 127
+                  SHIM
+                  chmod +x "$RUNNER_TEMP/xcodebuild-shim/xcodebuild" "$RUNNER_TEMP/xcodebuild-shim/command"
                   echo "$RUNNER_TEMP/xcodebuild-shim" >> "$GITHUB_PATH"
                   {
                     echo "xcodebuild_shim=preflight-apenas (responde -version com Xcode 16.4/Build 16F6 para o check_minimum_required_xcode >=16.1 do RN 0.86.3; NAO compila; demais args exit 127)"
+                    echo "command_shim=preflight-apenas (responde -v ccache como ausente; NAO e toolchain)"
                     echo "xcodebuild_shim_dir=$RUNNER_TEMP/xcodebuild-shim"
                     PATH="$RUNNER_TEMP/xcodebuild-shim:$PATH" xcodebuild -version
+                    PATH="$RUNNER_TEMP/xcodebuild-shim:$PATH" command -v ccache; echo "command_v_ccache_rc=$?"
                   } | tee ci-out/xcodebuild-shim.log
 
             - name: CocoaPods install on Linux (measured spike; falha e' registrada, nao mascara insumos)
