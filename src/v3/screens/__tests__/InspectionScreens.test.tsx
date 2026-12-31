@@ -54,7 +54,7 @@ const submission: InspectionSubmissionRecord = {
     type: 'pre_trip',
     status: 'submitted',
     result: 'failed',
-    source: 'navigator',
+    source: 'nexus-motorista',
     odometer: 112480,
     total_items: 3,
     failed_items: 1,
@@ -393,7 +393,7 @@ describe('InspectionReviewScreen', () => {
         await press(t, 'review-submit');
         const m = lastMutation();
         expect(m.method).toBe('POST');
-        expect(m.url).toContain('/v1/inspections');
+        expect(m.url).toContain('/api/v1/expedicao/motorista-app/inspections');
         expect(m.body).toMatchObject({ inspection_form: 'inspection_form_1', driver: 'driver_1', vehicle: 'vehicle_2', odometer: 112480 });
         expect(m.body.item_results).toHaveLength(3);
         expect(m.body.location.coordinates).toEqual([-2.113847, 50.685012]);

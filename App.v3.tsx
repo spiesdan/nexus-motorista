@@ -3,16 +3,15 @@
  * (App.tsx) and the web entry (App.web.tsx).
  */
 import React, { useMemo } from 'react';
-import { Linking } from 'react-native';
 import { Toasts } from '@backpackapp-io/react-native-toast';
 
 import V3App from './src/v3/App';
-import { isInstanceLinkUrl, parseInstanceLink, type InstanceLink } from './src/v3/connection/instanceLink';
+import { resolveBuildBffBaseUrl } from './src/v3/api/bff';
 import useStorage from './src/hooks/use-storage';
 import { clearResponseCache } from './src/v3/data/responseCache';
 
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
-import { ConfigProvider, useConfig } from './src/contexts/ConfigContext';
+import { ConfigProvider } from './src/contexts/ConfigContext';
 import useFleetbaseV2 from './src/hooks/use-fleetbase';
 import { LanguageProvider } from './src/contexts/LanguageContext';
 import { LocationProvider, useLocation } from './src/contexts/LocationContext';
@@ -36,7 +35,7 @@ initCrashReporting();
 function DriverBridge(): React.JSX.Element {
     const { driver, isOnline, toggleOnline, organizations, isAuthenticated, authToken, sessionEpoch, logout, createDriverSession } = useAuth();
     const { fleetbase } = useFleetbaseV2();
-    const { resolveConnectionConfig, setInstanceLinkConfig, clearInstanceLinkConfig, instanceLinkConfig } = useConfig();
+    const bffBaseUrl = React.useMemo(() => resolveBuildBffBaseUrl(), []);
     const { addNotificationListener, removeNotificationListener, deviceToken } = useNotification();
     // v2 already runs background geolocation for the whole app; v3 reads its
     // last fix rather than starting a second consumer of the same hardware.
@@ -79,34 +78,11 @@ function DriverBridge(): React.JSX.Element {
     // result to createDriverSession, which persists the token the adapter reads.
     const handleSignIn = React.useCallback(
         async (identity, password) => {
+            if (!fleetbase) throw new Error('Service is not configured for this build');
             const result = await fleetbase.drivers.login(identity, password);
             await createDriverSession(result);
         },
         [fleetbase, createDriverSession]
-    );
-
-    /*
-     * The same SocketCluster connection config v2's SocketClusterProvider
-     * builds — env defaults, overridden by a linked self-hosted instance.
-     * Without it v3 mounted its SocketProvider disabled and never heard a
-     * single event. Memoised on the primitives so the socket is not torn
-     * down and rebuilt on every render.
-     */
-    const socketHost = resolveConnectionConfig('SOCKETCLUSTER_HOST');
-    const socketPort = resolveConnectionConfig('SOCKETCLUSTER_PORT');
-    const socketPath = resolveConnectionConfig('SOCKETCLUSTER_PATH');
-    const socketSecure = resolveConnectionConfig('SOCKETCLUSTER_SECURE');
-    const socket = useMemo(
-        () =>
-            socketHost
-                ? {
-                      hostname: String(socketHost),
-                      port: socketPort ? Number(socketPort) : undefined,
-                      path: socketPath ? String(socketPath) : undefined,
-                      secure: socketSecure === undefined ? undefined : Boolean(socketSecure),
-                  }
-                : undefined,
-        [socketHost, socketPort, socketPath, socketSecure]
     );
 
     /*
@@ -124,48 +100,6 @@ function DriverBridge(): React.JSX.Element {
         },
         []
     );
-
-    /*
-     * Linking to another server. The Console hands over one link (as a QR code or
-     * a URL) carrying the server's address, its access key and where its live
-     * updates are served. Scanned and typed links arrive from v3's own screens;
-     * an opened one arrives here, from the OS, and waits for the driver to
-     * confirm it. Saving a link ends the current session: its token belongs to
-     * the server being left.
-     */
-    const [openedLink, setOpenedLink] = React.useState<InstanceLink | null>(null);
-    React.useEffect(() => {
-        const take = (url?: string | null) => {
-            if (!isInstanceLinkUrl(url)) return;
-            const link = parseInstanceLink(url);
-            if (link) setOpenedLink(link);
-        };
-        void Linking.getInitialURL().then(take).catch(() => {});
-        const subscription = Linking.addEventListener('url', ({ url }) => take(url));
-        return () => subscription.remove();
-    }, []);
-
-    const linkInstance = React.useCallback(
-        (link: InstanceLink) => {
-            setInstanceLinkConfig('FLEETBASE_HOST', link.host);
-            setInstanceLinkConfig('FLEETBASE_KEY', link.key);
-            setInstanceLinkConfig('SOCKETCLUSTER_HOST', link.socketHost);
-            setInstanceLinkConfig('SOCKETCLUSTER_PORT', link.socketPort);
-            setInstanceLinkConfig('SOCKETCLUSTER_SECURE', link.socketSecure === undefined ? undefined : String(link.socketSecure));
-            setOpenedLink(null);
-            // What was kept for the old server is no use on the new one. Signing out clears it too; this covers a driver who was not signed in.
-            clearResponseCache();
-            if (isAuthenticated) logout();
-        },
-        [setInstanceLinkConfig, isAuthenticated, logout]
-    );
-    const unlinkInstance = React.useCallback(() => {
-        clearInstanceLinkConfig();
-        setOpenedLink(null);
-        clearResponseCache();
-        if (isAuthenticated) logout();
-    }, [clearInstanceLinkConfig, isAuthenticated, logout]);
-    const linkedHost = (instanceLinkConfig?.FLEETBASE_HOST as string | undefined) || undefined;
 
     /*
      * First-run steps (organisation, location, notifications) are shown once per
@@ -186,32 +120,16 @@ function DriverBridge(): React.JSX.Element {
         <V3App
             onSignIn={handleSignIn}
             features={features}
-            // One Fleetbase instance for the app; the adapter takes credentials
-            // without being rebuilt, so a login or org switch no longer
-            // invalidates every consumer the way v2's did.
-            host={resolveConnectionConfig('FLEETBASE_HOST')}
-            socket={socket}
-            // The socket authenticates as the driver with `userToken`; this
-            // re-handshakes it on every sign-in, sign-out and org switch.
+            // BFF Nexus definido no build (HTTPS) ou ausente: sem host externo/default.
+            host={bffBaseUrl ?? undefined}
             socketSession={sessionEpoch}
             subscribeToPush={subscribeToPush}
             deviceToken={deviceToken as string | null | undefined}
-            // What the app presents until a driver signs in: the instance's
-            // platform token, which only opens the sign-in routes. A build tied
-            // to one organisation may still use that organisation's API key.
-            platformToken={resolveConnectionConfig('FLEETBASE_SIGN_IN_CREDENTIAL')}
             userToken={authToken ?? undefined}
             onUnauthorized={logout}
             // Whose session ended, for the signed-out screen: the number (or email) they sign in with.
             driverIdentity={((driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('phone') as string | undefined) || ((driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('email') as string | undefined)}
             onSignOut={logout}
-            // Moving to another server takes that server's own link (address,
-            // access key and live-update settings together), never a bare host.
-            onLinkInstance={linkInstance}
-            onUnlinkInstance={unlinkInstance}
-            linkedHost={linkedHost}
-            openedLink={openedLink}
-            onOpenedLinkHandled={() => setOpenedLink(null)}
             onboardingComplete={onboardingComplete}
             onOnboardingComplete={completeOnboarding}
             // P5: OTP/SMS fora por decisão; login apenas por e-mail e senha.

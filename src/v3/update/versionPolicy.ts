@@ -148,7 +148,7 @@ export function checkForUpdate(): Promise<void> {
     if (!source.host) return Promise.resolve();
     if (inflight) return inflight;
     const query = [`platform=${Platform.OS === 'ios' ? 'ios' : 'android'}`, source.organization ? `organization=${encodeURIComponent(source.organization)}` : ''].filter(Boolean).join('&');
-    const url = `${source.host.replace(/\/+$/, '')}/public/navigator/app-version?${query}`;
+    const url = `${source.host.replace(/\/+$/, '')}/config?${query}`;
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 10_000);
     inflight = fetch(url, { headers: { Accept: 'application/json' }, signal: abort.signal })

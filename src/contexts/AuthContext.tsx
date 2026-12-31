@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
         isSigningOut: false,
         isUpdating: false,
         loginMethod: 'sms',
-        driver: storedDriver ? new Driver(storedDriver, adapter) : null,
+        driver: storedDriver && adapter ? new Driver(storedDriver, adapter) : null,
         phone: null,
     });
     // Bumped whenever a driver session starts or ends (login, organization switch, logout) so dependants such as
@@ -57,6 +57,10 @@ export const AuthProvider = ({ children }) => {
 
     // Restore session on app load
     useEffect(() => {
+        if (!adapter) {
+            if (!storedDriver) dispatch({ type: 'RESTORE_SESSION', driver: null });
+            return;
+        }
         if (storedDriver) {
             if (storedDriver.token) {
                 setAuthToken(storedDriver.token);
@@ -70,7 +74,7 @@ export const AuthProvider = ({ children }) => {
         if (organizationsLoadedRef && organizationsLoadedRef.current === false) {
             loadOrganizations();
         }
-    }, [storedDriver, fleetbase]);
+    }, [storedDriver, fleetbase, adapter]);
 
     const setDriver = useCallback(
         (newDriver) => {

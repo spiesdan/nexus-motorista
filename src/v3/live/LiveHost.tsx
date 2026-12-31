@@ -89,7 +89,7 @@ function minutesText(t: Translate, seconds: number): string {
 }
 
 function linkBase(): string {
-    let scheme = 'navigator';
+    let scheme = 'nexusmotorista';
     try {
         scheme = DeviceInfo.getBundleId() || scheme;
     } catch {

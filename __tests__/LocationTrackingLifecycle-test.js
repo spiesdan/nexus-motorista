@@ -8,7 +8,7 @@ import { LocationProvider, isLocationTrackingAllowed } from '../src/contexts/Loc
 
 let mockAuthState;
 const mockSetLocation = jest.fn();
-const mockAdapter = { host: 'https://api.fleetbase.io', namespace: 'fleet-ops/v1' };
+const mockAdapter = { host: 'https://bff.example.test/api/v1/expedicao/motorista-app', namespace: '' };
 
 jest.mock('react-native-permissions', () => ({
     check: jest.fn(),

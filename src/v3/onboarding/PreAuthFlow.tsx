@@ -11,23 +11,15 @@ import SignInScreen, { type AuthMethod } from '../screens/SignInScreen';
 import { WelcomeScreen } from './WelcomeScreen';
 import { SignedOutScreen } from '../session/SignedOutScreen';
 import { clearSignOut, discardKeptWork, useSignOutNotice } from '../session/signedOut';
-import type { InstanceLink } from '../connection/instanceLink';
 
 type Step = 'welcome' | 'email' | 'signedOut';
 
 export interface PreAuthFlowProps {
     organizationName: string;
-    host?: string;
-    /** Mantido por compatibilidade; links de instância ficam desligados na base P5. */
-    linkedHost?: string;
     authMethods?: AuthMethod[];
     defaultAuthMethod?: 'phone' | 'password';
     onSignIn?: (identity: string, password: string) => Promise<void>;
     onOtpVerified?: (driver: unknown) => void;
-    onLinkInstance?: (link: InstanceLink) => void;
-    onUnlinkInstance?: () => void;
-    openedLink?: InstanceLink | null;
-    onOpenedLinkHandled?: () => void;
 }
 
 export function PreAuthFlow({ organizationName, onSignIn }: PreAuthFlowProps) {

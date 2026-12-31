@@ -25,7 +25,6 @@ import { useResolvedScheme } from './settings';
 import { type AuthMethod } from './screens/SignInScreen';
 import { PreAuthFlow } from './onboarding/PreAuthFlow';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
-import type { InstanceLink } from './connection/instanceLink';
 import { DriverShell } from './navigation';
 import { SyncProvider, LocationProvider, type TrackingStatus } from './shell';
 import { BreakDuty } from './shell/BreakDuty';
@@ -204,23 +203,6 @@ export interface V3AppProps {
     /** Which sign-in a driver sees first. Phone needs `authMethods` to offer it. */
     defaultAuthMethod?: 'phone' | 'password';
     /**
-     * Accepts a verified self-hosted origin. Omit to hide the option entirely —
-     * a managed deployment should not offer to point elsewhere.
-     */
-    onChangeHost?: (host: string) => void;
-    /**
-     * Saves a link to another server (scanned, opened or typed) and reconnects.
-     * Omit to hide linking: a build tied to one deployment should not offer it.
-     */
-    onLinkInstance?: (link: InstanceLink) => void;
-    /** Returns to the server the build shipped with. */
-    onUnlinkInstance?: () => void;
-    /** The linked server's origin, when the app is linked away from its own. */
-    linkedHost?: string;
-    /** A link that arrived from outside the app (the Console's URL). */
-    openedLink?: InstanceLink | null;
-    onOpenedLinkHandled?: () => void;
-    /**
      * False until this driver has been through the first-run steps (organisation,
      * location, notifications). The host remembers it; v3 only asks.
      */
@@ -299,11 +281,6 @@ export function V3App({
     onSignIn,
     authMethods,
     defaultAuthMethod = 'password',
-    onLinkInstance,
-    onUnlinkInstance,
-    linkedHost,
-    openedLink,
-    onOpenedLinkHandled,
     onboardingComplete = true,
     onOnboardingComplete,
     onOtpVerified,
@@ -334,9 +311,6 @@ export function V3App({
         },
         [isAuthenticated, driverId, driverIdentity, organizationName, onUnauthorized]
     );
-    // A link opened while a driver is signed in still has to be confirmed: it
-    // replaces the session, so it takes over the screen until answered.
-    const linkWaiting = !!openedLink && !!onLinkInstance;
     const finishOnboarding = React.useCallback(() => onOnboardingComplete?.(), [onOnboardingComplete]);
     return (
         <PortalProvider>
@@ -375,7 +349,7 @@ export function V3App({
                                         <BreakDuty isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
                                             <LocationProvider location={location} tracking={tracking}>
                                             <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={linking}>
-                                                {isAuthenticated && !linkWaiting ? (
+                                                {isAuthenticated ? (
                                                     onboardingComplete ? (
                                                         <DriverSurface
                                                             organizationName={organizationName}
@@ -400,16 +374,10 @@ export function V3App({
                                                 ) : (
                                                     <PreAuthFlow
                                                         organizationName={organizationName}
-                                                        host={host}
-                                                        linkedHost={linkedHost}
                                                         authMethods={authMethods}
                                                         defaultAuthMethod={defaultAuthMethod}
                                                         onSignIn={onSignIn}
                                                         onOtpVerified={onOtpVerified}
-                                                        onLinkInstance={onLinkInstance}
-                                                        onUnlinkInstance={onUnlinkInstance}
-                                                        openedLink={openedLink}
-                                                        onOpenedLinkHandled={onOpenedLinkHandled}
                                                     />
                                                 )}
                                             </NavigationContainer>
@@ -417,11 +385,11 @@ export function V3App({
                                             <PortalHost name="MainPortal" />
                                             <PortalHost name="BottomSheetPanelPortal" />
                                             {/* A job offered to this driver rises over whatever screen is in front. Last, so it is above the tabs, the toasts and the portals. */}
-                                            {isAuthenticated && !linkWaiting && onboardingComplete ? <IncomingOfferHost driverId={driverId} organizationName={organizationName} /> : null}
+                                            {isAuthenticated && onboardingComplete ? <IncomingOfferHost driverId={driverId} organizationName={organizationName} /> : null}
                                             {/* The Live Activity and the answers given from notifications (design AN). */}
-                                            {isAuthenticated && !linkWaiting && onboardingComplete ? <LiveHost driverId={driverId} host={host} organizationName={organizationName} /> : null}
+                                            {isAuthenticated && onboardingComplete ? <LiveHost driverId={driverId} host={host} organizationName={organizationName} /> : null}
                                             {/* Links into the app and signing back in (design AM). */}
-                                            <SessionHost isAuthenticated={isAuthenticated && !linkWaiting && onboardingComplete} driverId={driverId} />
+                                            <SessionHost isAuthenticated={isAuthenticated && onboardingComplete} driverId={driverId} />
                                             {/* Update required (design AK): over everything once it is needed. */}
                                             <UpdateHost host={host} organizationId={isAuthenticated ? organizationId : undefined} organizationName={organizationName} onSignOut={isAuthenticated ? onSignOut : undefined} />
                                             </LocationProvider>

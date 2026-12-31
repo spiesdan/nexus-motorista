@@ -4,7 +4,6 @@ import { Platform } from 'react-native';
 import { EventRegister } from 'react-native-event-listeners';
 import { checkMultiple, request, PERMISSIONS, RESULTS } from 'react-native-permissions';
 import { GoogleAddress, Place, Point } from '@fleetbase/sdk';
-import { StoreLocation } from '@fleetbase/storefront';
 import { haversine } from './math';
 import { config, uniqueArray, isObject, isArray, isEmpty, isResource, isSerializedResource, isPojoResource } from './';
 import storage from './storage';
@@ -886,12 +885,6 @@ export function getDefaultCoordinates() {
     const [latitude, longitude] = DEFAULT_COORDINATES.split(',');
 
     return { latitude, longitude };
-}
-
-export function createFauxStoreLocation() {
-    return new StoreLocation({
-        place: new Place({ location: new Point(DEFAULT_LATITUDE, DEFAULT_LONGITUDE) }),
-    });
 }
 
 export function createFauxPlace() {

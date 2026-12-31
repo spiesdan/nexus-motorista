@@ -2507,13 +2507,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fleetbase/sdk@npm:^1.2.13":
+"@fleetbase/sdk@npm:1.2.13":
   version: 1.2.13
   resolution: "@fleetbase/sdk@npm:1.2.13"
   dependencies:
     "@babel/runtime": ^7.26.0
     axios: ^1.7.0
   checksum: 1c6a278ba479950291faa8dbab60406be2d5b6acf7250741305481d32b404b7afc1bdf8eeaa4fa577f0ee20d727056893807ae2ce1d7e1d206419f566a82b10e
+  languageName: node
+  linkType: hard
+
+"@fleetbase/sdk@patch:@fleetbase/sdk@npm%3A1.2.13#./.yarn/patches/@fleetbase-sdk-npm-1.2.13-1efbbd9882.patch::locator=nexus-motorista-app%40workspace%3A.":
+  version: 1.2.13
+  resolution: "@fleetbase/sdk@patch:@fleetbase/sdk@npm%3A1.2.13#./.yarn/patches/@fleetbase-sdk-npm-1.2.13-1efbbd9882.patch::version=1.2.13&hash=bb3afd&locator=nexus-motorista-app%40workspace%3A."
+  dependencies:
+    "@babel/runtime": ^7.26.0
+    axios: ^1.7.0
+  checksum: 32a50c83022a07d256158538dc130051ca62d875cbac9bb6a926ddebd6d2c2a6fad21e6d220a8a88de14d141a2933346aa0b3b7ac082ed1f54ff9cf864d0b4ac
   languageName: node
   linkType: hard
 

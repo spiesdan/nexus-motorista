@@ -17,4 +17,9 @@ A lista normativa de mudanças e o diff stat ficam em `MODIFICATIONS.md`.
 - CI Linux com gates de segredo/licença/marca, typecheck/lint/testes, Android
   `assembleDebug` com artifact e spike iOS via xtool 2.0.0-beta.6 (bloqueado por
   Xcode.xip/Apple Developer Program até o dono fornecer o insumo).
+- E1 (marca/URL/deep-link legado): SDK patchado fail-closed sem host default,
+  `NEXUS_BFF_ORIGIN` limitado ao prefixo `/api/v1/expedicao/motorista-app/**`,
+  remoção dos fluxos self-hosted/link-instance/deep link configure e limpeza das
+  chaves antigas de storage; marca visível limitada à atribuição legal em
+  "Sobre e licenças"/Ajuda + "Código-fonte (AGPL)".
 - Sem tag, release, deploy ou produção; sem build nativo local.

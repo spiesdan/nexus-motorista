@@ -592,7 +592,7 @@ export function buildSubmission(form: InspectionFormRecord, draft: InspectionDra
         // The server records these on the submission; the step's update is checked against them.
         ...(ctx.order?.orderId ? { order: ctx.order.orderId, activity: ctx.order.activityCode } : {}),
         meta: {
-            source_app: 'navigator',
+            source_app: 'nexus-motorista',
             client_key: draftKey(form.id, ctx.vehicleId ?? draft.vehicleId),
             unsafe: isUnsafe(draft, form),
             submitted_at_device: now().toISOString(),
@@ -823,7 +823,7 @@ export function useSubmitInspection() {
                         type: form.type ?? 'dvir',
                         status: 'queued',
                         result: progress.defects > 0 ? 'failed' : 'passed',
-                        source: 'navigator',
+                        source: 'nexus-motorista',
                         odometer: (body.odometer as number | null) ?? null,
                         total_items: progress.total,
                         failed_items: progress.defects,

@@ -11,7 +11,7 @@
  * whether this is a development build. Apple issues development builds tokens
  * that only its sandbox push service accepts, so the server has to know.
  *
- * A build with its own push app in Fleet-Ops (FLEETBASE_PUSH_APP, a `push_app_…` key)
+ * A build with its own push app key (NEXUS_PUSH_APP, a `push_app_…` key)
  * sends it too, so its pushes go out with that app's own APNs and Firebase settings
  * rather than the server-wide ones; without it the server's settings are used.
  *
@@ -29,7 +29,7 @@ type Adapter = ReturnType<typeof useFleetbase>['adapter'];
 let registered: { driverId: string; token: string } | null = null;
 
 /** The build's push app key, when it has one. */
-const pushApp = (Config.FLEETBASE_PUSH_APP ?? '').trim();
+const pushApp = (Config.NEXUS_PUSH_APP ?? '').trim();
 
 const safe = async <T,>(read: () => T | Promise<T>): Promise<T | undefined> => {
     try {

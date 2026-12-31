@@ -14,7 +14,7 @@ const driver: DriverRecord = {
     id: 'driver_qT49LFY3yn',
     user: 'user_gkASIhJU3V',
     name: 'Ron',
-    email: 'ron@fleetbase.io',
+    email: 'ron@example.com',
     phone: '+19809341969',
     internal_id: 'FP138717',
     status: 'available',

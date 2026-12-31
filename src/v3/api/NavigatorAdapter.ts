@@ -24,6 +24,7 @@ import { AppState } from 'react-native';
 import { BrowserAdapter } from '@fleetbase/sdk';
 import { mutationQueue, type MutationQueue, type QueuedMutation } from './queue';
 import { describeMutation } from './describeMutation';
+import { isNexusBffUrl, normalizeNexusBffBaseUrl } from './bff';
 
 export class ApiError extends Error {
     readonly status?: number;
@@ -156,9 +157,13 @@ export class NavigatorAdapter extends BrowserAdapter {
     private describe: (method: string, path: string) => string;
 
     constructor(config: NavigatorAdapterConfig) {
+        const host = normalizeNexusBffBaseUrl(config.host);
+        if (!host) {
+            throw new Error('Nexus BFF endpoint is not configured for this build');
+        }
         // The base class stamps `Authorization: Bearer <publicKey>`; the token
         // actually used is decided per-request in authHeader().
-        super({ ...config, publicKey: config.userToken ?? config.platformToken ?? '', namespace: config.namespace ?? 'v1' });
+        super({ ...config, host, publicKey: config.userToken ?? config.platformToken ?? '', namespace: '' });
 
         this.platformToken = config.platformToken;
         this.userToken = config.userToken;
@@ -186,21 +191,27 @@ export class NavigatorAdapter extends BrowserAdapter {
     }
 
     private url(path: string) {
-        return `${this.host}/${this.namespace}/${path}`;
+        const clean = String(path ?? '').replace(/^\/+/, '');
+        if (!clean || clean.includes('..') || /^[a-z][a-z0-9+.-]*:/i.test(clean)) {
+            throw new Error('Invalid BFF request path');
+        }
+        return `${this.host}/${clean}`;
     }
 
     /**
-     * A URL on this host outside the `v1` namespace. The ledger extension
-     * mounts its consumable API at `/ledger/v1/...`, so a wallet read cannot
-     * be expressed as a `v1` path; callers build the URL here and pass it as
-     * `options.url` so the same auth, timeout and reachability apply.
+     * A URL inside the BFF base, for sub-namespaces such as `ledger/v1`. The
+     * caller passes it as `options.url`, and dispatch still rejects anything
+     * outside the BFF prefix.
      */
     absoluteUrl(namespace: string, path: string, query: Record<string, string | number | undefined> = {}): string {
         const qs = Object.entries(query)
             .filter(([, v]) => v !== undefined && v !== '')
             .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
             .join('&');
-        return `${this.host}/${namespace}/${path}${qs ? `?${qs}` : ''}`;
+        const parts = [namespace, path]
+            .map((part) => String(part ?? '').replace(/^\/+|\/+$/g, ''))
+            .filter(Boolean);
+        return `${this.url(parts.join('/'))}${qs ? `?${qs}` : ''}`;
     }
 
     /**
@@ -280,6 +291,10 @@ export class NavigatorAdapter extends BrowserAdapter {
     }
 
     private async dispatch(req: { url: string; method: string; body?: string; headers: Record<string, string>; mode?: RequestInit['mode'] }): Promise<unknown> {
+        if (!isNexusBffUrl(req.url, String(this.host))) {
+            throw new ApiError('Request outside the Nexus BFF endpoint', undefined, false);
+        }
+
         let response: Response;
         const startedAt = Date.now();
         const abort = new AbortController();
@@ -411,7 +426,7 @@ export class NavigatorAdapter extends BrowserAdapter {
         const abort = new AbortController();
         const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
         try {
-            await fetch(`${this.host}/${this.namespace}/`, { method: 'GET', signal: abort.signal, headers: new Headers({ Accept: 'application/json' }) });
+            await fetch(`${this.host}/`, { method: 'GET', signal: abort.signal, headers: new Headers({ Accept: 'application/json' }) });
             this.noteAnswer();
         } catch {
             this.failures += 1;

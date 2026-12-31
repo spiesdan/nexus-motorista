@@ -12,23 +12,29 @@ const SocketClusterContext = createContext(null);
 const socketAuthBySocket = new WeakMap();
 
 export const SocketClusterProvider = ({ children }) => {
-    const { resolveConnectionConfig } = useConfig();
+    const { bffBaseUrl } = useConfig();
     const { authToken, sessionEpoch } = useAuth();
     const { adapter } = useFleetbase();
     const [socket, setSocket] = useState(null);
     const [isConnected, setIsConnected] = useState(false);
     const [error, setError] = useState(null);
 
-    const socketHost = resolveConnectionConfig('SOCKETCLUSTER_HOST');
-    const socketPort = resolveConnectionConfig('SOCKETCLUSTER_PORT');
-    const socketPath = resolveConnectionConfig('SOCKETCLUSTER_PATH');
-    const socketSecure = resolveConnectionConfig('SOCKETCLUSTER_SECURE');
-    const apiHost = adapter?.host ?? resolveConnectionConfig('FLEETBASE_HOST');
-    const apiNamespace = adapter?.namespace ?? 'v1';
+    // Base P5 sem self-hosted/SocketCluster configurável: o socket legado não abre.
+    const socketHost = undefined;
+    const socketPort = undefined;
+    const socketPath = undefined;
+    const socketSecure = undefined;
+    const apiHost = adapter?.host ?? bffBaseUrl ?? undefined;
+    const apiNamespace = adapter?.namespace ?? '';
 
     // (Re)create the socket whenever the instance, the driver session or its organization changes, so the
     // handshake always carries a socket token for the current driver (or none when signed out).
     useEffect(() => {
+        if (!socketHost || !apiHost) {
+            setSocket(null);
+            setIsConnected(false);
+            return;
+        }
         const socketAuth = createSocketAuth({ host: apiHost, namespace: apiNamespace, authToken });
 
         // Initialize the socket connection

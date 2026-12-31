@@ -55,14 +55,14 @@ jobs:
                   fi
                   SECRET_SCAN_RANGE="$BASE..HEAD" node scripts/check-secrets.mjs --history
 
-            - name: Brand scan
-              run: node scripts/check-brand.mjs
-
             - name: Install dependencies (immutable)
               run: yarn install --immutable
 
             - name: License / AGPL / identity scan (after install)
               run: node scripts/check-licenses.mjs
+
+            - name: Brand scan (E1 A/B/C; after install)
+              run: node scripts/check-brand.mjs
 
             - name: Typecheck (v3)
               run: yarn typecheck
@@ -213,6 +213,10 @@ jobs:
                     fi
                   fi
                   echo "PODA_ANDROID_OK: 6 permissoes minimas presentes; 21 herdadas ausentes; sem usesCleartextTraffic; network_security_config sem cleartext" | tee ci-out/android-poda-check.txt
+                  # Gate E1: bundle Hermes sem URL/mensagem/fluxo legado (UTF-8 + UTF-16LE) e com atribuicao/fonte.
+                  unzip -p "$APK_OUT" assets/index.android.bundle > ci-out/index.android.bundle
+                  node scripts/check-e1-bundle.mjs ci-out/index.android.bundle | tee ci-out/android-e1-bundle-check.txt
+                  rm -f ci-out/index.android.bundle
 
             - name: Upload Android APK
               if: success()
@@ -229,6 +233,7 @@ jobs:
                       ci-out/android-poda-check.txt
                       ci-out/android-js-bundle.txt
                       ci-out/android-apk-contents.txt
+                      ci-out/android-e1-bundle-check.txt
                   retention-days: 7
 
             - name: Upload Android log

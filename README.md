@@ -1,8 +1,9 @@
 # nexus-motorista — app nativo do motorista (Nexus)
 
 Base do aplicativo **nativo Android + iOS** do motorista do Nexus, refeita sobre a
-base limpa do **Fleetbase Navigator v3.0.10** (`b928bfbf44c870980f29a160226705d46b0c1fcd`,
-árvore equivalente neste fork em `31b7695`), com identidade white-label Nexus e
+árvore upstream v3.0.10 (`b928bfbf44c870980f29a160226705d46b0c1fcd`,
+árvore equivalente neste fork em `31b7695`; atribuição e licença em
+`LICENSE.md`/`NOTICE`/`UPSTREAM.md`), com identidade white-label Nexus e
 o BFF previsto em `/api/v1/expedicao/motorista-app/**` (endpoints faltantes entram
 em PRs próprios no `spiesdan/nexus`).
 
@@ -28,6 +29,12 @@ em PRs próprios no `spiesdan/nexus`).
 - **Android standalone:** `assembleDebug` embute o JS bundle (`assets/index.android.bundle`), sem cleartext
   (`network_security_config` e manifesto mesclado sem `usesCleartextTraffic`) e com poda de permissões herdadas
   (só INTERNET, ACCESS_NETWORK_STATE, localização fina/aproximada, CAMERA e POST_NOTIFICATIONS).
+- **Rede/BFF (E1):** `NEXUS_BFF_ORIGIN` é a única origem HTTPS aceita no build; o cliente monta
+  `/api/v1/expedicao/motorista-app/**` e rejeita host/rota fora do prefixo. Vazio = app inicia sem rede
+  (sem default externo). `@fleetbase/sdk` é patchado via `yarn patch` (host explícito/fail-closed);
+  fluxos self-hosted/link-instance/deep link `configure` e telas legadas foram removidos, e chaves antigas
+  de storage são limpas no boot. A tela Ajuda traz "Sobre e licenças" com a atribuição AGPL e
+  "Código-fonte (AGPL)".
 - **Artefatos são instaláveis apenas para teste** (APK debug por sideload; IPA assinado para iPhone real via xtool).
   **Sem App Store Connect/TestFlight, Google Play Console, lojas, tag, release ou deploy.**
 - **Integridade do APK:** `android-apk.sha256` usa caminho relativo ao diretório extraído do artifact;

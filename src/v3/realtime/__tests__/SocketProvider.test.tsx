@@ -231,7 +231,7 @@ describe('SocketProvider', () => {
             expect(init.method).toBe('POST');
             expect(init.headers.Authorization).toBe('Bearer driver-bearer');
 
-            expect(options.query).toEqual({ client: 'navigator/3.0.0' });
+            expect(options.query).toEqual({ client: 'nexus-motorista/3.0.0' });
             expect(JSON.stringify(options)).not.toContain('sock-1');
 
             // A fresh token is reused rather than fetched again.

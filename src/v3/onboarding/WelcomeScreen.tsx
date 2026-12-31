@@ -15,7 +15,6 @@ import { Body, Caption, Display, Secondary } from '../ui/Text';
 import { brandLogoSource, BrandLogo } from '../branding/BrandLogo';
 import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
-import { displayHost } from '../connection/instanceLink';
 import { BigButton } from './AuthScaffold';
 import { RouteAnimation } from './RouteAnimation';
 
@@ -23,10 +22,6 @@ export interface WelcomeScreenProps {
     onSignIn: () => void;
     /** Starts joining as a new driver. Omit when the server does not offer it. */
     onGetStarted?: () => void;
-    /** Opens linking to another server. Omit to hide the option. */
-    onLink?: () => void;
-    /** Set when the app is linked to a server other than the build's own. */
-    linkedHost?: string;
     organizationName?: string;
     /** The app's name as the build brands it. */
     appName?: string;
@@ -84,18 +79,7 @@ function Mark({ appName }: { appName: string }) {
     );
 }
 
-function QrGlyph({ color }: { color: string }) {
-    return (
-        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <Rect x={3} y={3} width={7} height={7} rx={1.5} />
-            <Rect x={14} y={3} width={7} height={7} rx={1.5} />
-            <Rect x={3} y={14} width={7} height={7} rx={1.5} />
-            <Path d="M14 14h3v3M21 14v7h-7" />
-        </Svg>
-    );
-}
-
-export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, organizationName, appName = 'Nexus Motorista' }: WelcomeScreenProps) {
+export function WelcomeScreen({ onSignIn, onGetStarted, organizationName, appName = 'Nexus Motorista' }: WelcomeScreenProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
@@ -160,24 +144,6 @@ export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, orga
                     </XStack>
                 </Rise>
 
-                {onLink ? (
-                    <Rise delay={1000}>
-                        <XStack alignItems="center" justifyContent="space-between" gap={space[3]}>
-                            <XStack flex={1} alignItems="center" gap={space[2]}>
-                                {linkedHost ? <YStack width={8} height={8} borderRadius={4} backgroundColor="$successText" /> : null}
-                                <Secondary flex={1} fontSize={13} numberOfLines={2} testID={linkedHost ? 'welcome-linked' : 'welcome-link-hint'}>
-                                    {linkedHost ? t('welcome.connectedTo', { host: displayHost(linkedHost) }) : t('welcome.ownServer')}
-                                </Secondary>
-                            </XStack>
-                            <XStack alignItems="center" gap={space[2]} height={44} paddingHorizontal={14} borderRadius={12} borderWidth={1} borderColor="$border" onPress={onLink} pressStyle={{ opacity: 0.6 }} accessibilityRole="button" testID="welcome-link">
-                                <QrGlyph color={theme.textPrimary?.val as string} />
-                                <Body fontSize={14} fontWeight="700" numberOfLines={1}>
-                                    {linkedHost ? t('welcome.changeServer') : t('welcome.scan')}
-                                </Body>
-                            </XStack>
-                        </XStack>
-                    </Rise>
-                ) : null}
             </View>
         </View>
     );

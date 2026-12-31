@@ -99,14 +99,14 @@ describe('SignInScreen', () => {
     it('passes trimmed credentials through', async () => {
         const { tree, onSignIn } = render();
         await ReactTestRenderer.act(async () => {
-            (find(tree, 'sign-in-email').props as { onChangeText?: (s: string) => void }).onChangeText?.('  ron@fleetbase.io ');
+            (find(tree, 'sign-in-email').props as { onChangeText?: (s: string) => void }).onChangeText?.('  ron@example.com ');
             (find(tree, 'sign-in-password').props as { onChangeText?: (s: string) => void }).onChangeText?.('secret');
         });
         await ReactTestRenderer.act(async () => {
             (find(tree, 'sign-in-submit').props as { onPress?: () => void }).onPress?.();
             await Promise.resolve();
         });
-        expect(onSignIn).toHaveBeenCalledWith('ron@fleetbase.io', 'secret');
+        expect(onSignIn).toHaveBeenCalledWith('ron@example.com', 'secret');
         ReactTestRenderer.act(() => tree.unmount());
     });
 

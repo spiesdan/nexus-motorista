@@ -2,38 +2,37 @@ import { useMemo, useState, useEffect, useCallback } from 'react';
 import Fleetbase from '@fleetbase/sdk';
 import { useConfig } from '../contexts/ConfigContext';
 import useStorage from './use-storage';
+import { NavigatorAdapter } from '../v3/api/NavigatorAdapter';
+import { MutationQueue } from '../v3/api/queue';
 
 const useFleetbase = () => {
-    const { resolveConnectionConfig } = useConfig();
-    // Before sign-in the SDK carries the app's own credential (see ConfigContext).
-    // The SDK refuses an empty one, so a build with neither still starts.
-    const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_SIGN_IN_CREDENTIAL') || 'unconfigured';
-    const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-
+    const { bffBaseUrl } = useConfig();
     const [error, setError] = useState<Error | null>(null);
     const [authToken] = useStorage('_driver_token');
-    const [fleetbase, setFleetbase] = useState<Fleetbase | null>(new Fleetbase(authToken ?? FLEETBASE_KEY, { host: FLEETBASE_HOST }));
+    const [fleetbase, setFleetbase] = useState<Fleetbase | null>(null);
 
-    const hasFleetbaseConfig = useCallback(() => {
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_SIGN_IN_CREDENTIAL');
-        const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-
-        return typeof FLEETBASE_KEY === 'string' && typeof FLEETBASE_HOST === 'string';
-    }, [resolveConnectionConfig]);
+    const hasFleetbaseConfig = useCallback(() => Boolean(bffBaseUrl), [bffBaseUrl]);
 
     useEffect(() => {
-        const FLEETBASE_HOST = resolveConnectionConfig('FLEETBASE_HOST');
-        const FLEETBASE_KEY = resolveConnectionConfig('FLEETBASE_SIGN_IN_CREDENTIAL') || 'unconfigured';
+        if (!bffBaseUrl) {
+            setFleetbase(null);
+            setError(null);
+            return;
+        }
 
         try {
-            // If authToken is present, initialize a new Fleetbase instance with it,
-            // otherwise fall back to the default configuration.
-            const fleetbase = authToken ? new Fleetbase(authToken, { host: FLEETBASE_HOST }) : new Fleetbase(FLEETBASE_KEY, { host: FLEETBASE_HOST });
-            setFleetbase(fleetbase);
+            const adapter = new NavigatorAdapter({
+                host: bffBaseUrl,
+                userToken: authToken ?? undefined,
+                queue: new MutationQueue(),
+            });
+            setFleetbase(new Fleetbase(authToken ?? 'unconfigured', { host: bffBaseUrl, adapter }));
+            setError(null);
         } catch (initializationError) {
+            setFleetbase(null);
             setError(initializationError as Error);
         }
-    }, [authToken, resolveConnectionConfig]);
+    }, [authToken, bffBaseUrl]);
 
     // Memoize the adapter so that its reference only changes when the fleetbase instance updates.
     const adapter = useMemo(() => {
@@ -49,7 +48,7 @@ const useFleetbase = () => {
             error,
             hasFleetbaseConfig,
         }),
-        [fleetbase, adapter, error, authToken, hasFleetbaseConfig]
+        [fleetbase, adapter, error, hasFleetbaseConfig]
     );
 
     return api;

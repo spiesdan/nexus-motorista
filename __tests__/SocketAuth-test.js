@@ -146,8 +146,8 @@ describe('helpers', () => {
     });
 
     test('socketClientTag names the app and version', () => {
-        expect(socketClientTag('2.0.11')).toBe('navigator/2.0.11');
-        expect(socketClientTag(undefined)).toBe('navigator/unknown');
+        expect(socketClientTag('2.0.11')).toBe('nexus-motorista/2.0.11');
+        expect(socketClientTag(undefined)).toBe('nexus-motorista/unknown');
     });
 
     test('jwtLifetimeSeconds reads exp - iat', () => {

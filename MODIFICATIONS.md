@@ -60,6 +60,17 @@ the upstream base.
   `THIRD_PARTY_NOTICES`/`docs/licencas.md` registram xtool 2.0.0-beta.6 (MIT), Swift 6.4.0 (Apache-2.0
   com Runtime Library Exception) e Xcode.xip como insumo do dono (não distribuído no repo).
 
+- **E1 (marca/URL/deep-link legado) — 2026-12-31:** `@fleetbase/sdk` recebe patch Yarn fail-closed
+  (`host` HTTPS explícito obrigatório, sem default externo; mensagens de erro neutras);
+  `NEXUS_BFF_ORIGIN` é a única origem do build, limitada a `/api/v1/expedicao/motorista-app/**`
+  (`NavigatorAdapter` rejeita host/URL fora desse prefixo). Foram removidos `LinkFlow`, `JoinFlow`,
+  `InstanceLinkScreen`/`Handler`, `SelfHostedConnectionScreen`, `instanceLink`/`probeHost` e o
+  tratamento de deep link de configuração; chaves antigas `INSTANCE_LINK_*` são limpas no boot.
+  A UI mantém apenas a linha legal de atribuição e a oferta "Código-fonte (AGPL)"
+  em "Sobre e licenças"/Ajuda e boas-vindas. CI valida a árvore (`check-brand`) e o bundle Hermes
+  do APK (`check-e1-bundle`, UTF-8 + UTF-16LE). Detalhe: o arquivo de patch Yarn cita as linhas
+  antigas removidas por natureza do diff; o pacote instalado e o bundle não as contêm.
+
 ## Diff stat da base nativa
 
 `git diff 31b7695..HEAD --stat` (medido antes deste parágrafo): `255 files changed, 1348 insertions(+), 44564 deletions(-)`; reproduzível no head exato do PR.

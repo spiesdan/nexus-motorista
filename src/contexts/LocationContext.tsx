@@ -23,12 +23,12 @@ const LocationContext = createContext({
 
 const getLocationPermission = () => (Platform.OS === 'ios' ? PERMISSIONS.IOS.LOCATION_WHEN_IN_USE : PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION);
 
-/** The name this build is installed under (the brand's, not "Fleetbase Navigator"), for the Android background-location rationale. */
+/** The name this build is installed under, for the Android background-location rationale. */
 const appName = (): string => {
     try {
-        return getApplicationName() || 'Navigator';
+        return getApplicationName() || 'Nexus Motorista';
     } catch {
-        return 'Navigator';
+        return 'Nexus Motorista';
     }
 };
 
@@ -115,13 +115,14 @@ export const LocationProvider = ({ children }) => {
     const getHttpConfig = useCallback(() => {
         if (!adapter || !driver?.id || !authToken) return {};
 
+        const apiBase = [adapter.host, adapter.namespace].filter(Boolean).join('/');
         return {
             http: {
-                url: `${adapter.host}/${adapter.namespace}/drivers/${driver.id}/track`,
+                url: `${apiBase}/drivers/${driver.id}/track`,
                 headers: {
                     Authorization: `Bearer ${authToken}`,
                     'Content-Type': 'application/json',
-                    'User-Agent': '@fleetbase/navigator-app',
+                    'User-Agent': 'Nexus-Motorista/3.0',
                 },
                 rootProperty: '.',
             },

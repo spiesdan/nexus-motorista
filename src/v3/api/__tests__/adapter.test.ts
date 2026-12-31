@@ -4,6 +4,7 @@ import { MutationQueue, setIdFactory } from '../queue';
 import { clearV3 } from '../storage';
 
 const HOST = 'https://api.example.test';
+const BFF = `${HOST}/api/v1/expedicao/motorista-app`;
 let fetchMock: jest.Mock;
 let n = 0;
 
@@ -155,7 +156,7 @@ describe('NavigatorAdapter queue replay', () => {
         fetchMock.mockResolvedValue(ok());
         await queue.flush();
 
-        const paths = fetchMock.mock.calls.slice(-3).map((c) => String(c[0]).replace(`${HOST}/v1/`, ''));
+        const paths = fetchMock.mock.calls.slice(-3).map((c) => String(c[0]).replace(`${BFF}/`, ''));
         expect(paths).toEqual(['a', 'b', 'c']);
     });
 });
@@ -260,7 +261,7 @@ describe('reachability', () => {
         await adapter.get('orders').catch(() => {});
         expect(adapter.isReachable()).toBe(true); // one failure is not yet "no signal"
         await jest.advanceTimersByTimeAsync(0);
-        expect(fetchMock).toHaveBeenLastCalledWith(`${HOST}/v1/`, expect.objectContaining({ method: 'GET' }));
+        expect(fetchMock).toHaveBeenLastCalledWith(`${BFF}/`, expect.objectContaining({ method: 'GET' }));
         expect(adapter.isReachable()).toBe(false);
     });
 

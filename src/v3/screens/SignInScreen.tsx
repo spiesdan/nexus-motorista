@@ -8,15 +8,14 @@
  */
 import React, { useCallback, useState } from 'react';
 import { XStack, YStack } from 'tamagui';
-import { Body, Caption } from '../ui/Text';
+import { Body } from '../ui/Text';
 import { Field } from '../ui/Field';
 import { Banner } from '../ui/Banner';
 import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useSync } from '../shell';
 import { componentSlot } from '../extensions/components/component-slot';
-import { displayHost } from '../connection/instanceLink';
-import { AuthScaffold, BigButton, FieldAction, LinkButton, StepTitle } from '../onboarding/AuthScaffold';
+import { AuthScaffold, BigButton, FieldAction, StepTitle } from '../onboarding/AuthScaffold';
 
 export type AuthMethod = 'phone' | 'sso' | 'qr';
 
@@ -29,17 +28,13 @@ export interface SignInScreenProps {
     onForgotPassword?: () => void;
     onBack?: () => void;
     organizationName?: string;
-    /** Shown so a driver on a self-hosted instance knows where they are. */
-    host?: string;
-    /** Opens linking to another server. Hidden when not offered. */
-    onChangeServer?: () => void;
     /** Shown once, after a password reset brought the driver back here. */
     notice?: string;
     /** Shown above the title: what a link opened while signed out was about (s192). */
     above?: React.ReactNode;
 }
 
-function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPassword, onBack, host, onChangeServer, notice, above }: SignInScreenProps) {
+function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPassword, onBack, notice, above }: SignInScreenProps) {
     const { t } = useTranslation();
     const { isOnline } = useSync();
 
@@ -87,11 +82,6 @@ function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPass
                             </Body>
                         </BigButton>
                     ) : null}
-                    {onChangeServer ? (
-                        <LinkButton onPress={onChangeServer} testID="change-server">
-                            {t('signIn.changeServer')}
-                        </LinkButton>
-                    ) : null}
                 </>
             }
         >
@@ -134,7 +124,6 @@ function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPass
                 </YStack>
 
                 {error ? <Banner tone="danger" message={error} testID="sign-in-error" /> : null}
-                {host ? <Caption testID="sign-in-host">{t('signIn.connectedToHost', { host: displayHost(host) })}</Caption> : null}
             </YStack>
         </AuthScaffold>
     );
