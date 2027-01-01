@@ -51,15 +51,20 @@ em PRs próprios no `spiesdan/nexus`).
   ao diretório extraído do artifact; `sha256sum -c android-apk.sha256` / `sha256sum -c ios-ipa.sha256`
   validam o binário no mesmo diretório.
 
-### Insumos iOS (7) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
+### Insumos iOS (7 + token opcional) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
 
-1. `XCODE_XIP_URL` — URL https privada de leitura do Xcode.xip 27.1 (presigned de longa duração ou token read-only).
+1. `XCODE_XIP_URL` — URL https privada de leitura do Xcode.xip 27.3 (presigned de longa duração, ou asset de release do GitHub, ex. `https://api.github.com/repos/spiesdan/nexus-ios-inputs/releases/assets/<id>`). Aceita também URL direta de bucket público.
 2. `XCODE_XIP_SHA256` — sha256 esperado do Xcode.xip; o CI baixa com `curl -fL --proto '=https' --tlsv1.2`
-   (URL passada por stdin via `-K -`, fora do argv), confere o hash (falha explícita se divergir),
-   cacheia com `actions/cache` (`key: xcode-27.1-<sha256>`) e remove o `.xip` do runner após a extração.
+   (URL e token passados por stdin via `-K -`, fora do argv), confere o hash (falha explícita se divergir),
+   cacheia com `actions/cache` (`key: xcode-<sha256>`) e remove o `.xip` do runner após a extração.
    Esses dois secrets ficam no `env` apenas dos steps que baixam/verificam o `.xip` (nunca no job inteiro,
-   nem em `yarn install`/`bundle install`/`pod install`). Antes do upload, `ios-xtool-logs` passa por redação
-   dos 7 valores de secret (e de blocos de chave privada) em `ci-out/*.log`; o artifact não é mascarado pelo runner.
+   nem em `yarn install`/`bundle install`/`pod install`).
+   **`XCODE_XIP_TOKEN` (opcional, 8º secret):** para asset em repo privado do GitHub, o step de download envia
+   `Authorization: Bearer <token>` + `Accept: application/octet-stream` via `-K -`; o token só é enviado a hosts
+   `api.github.com`/`github.com` por https (nunca a URL direta de bucket pré-assinado). URL e token não são ecoados.
+   Antes do upload, `ios-xtool-logs` passa por redação dos valores de secret (7 insumos + `XCODE_XIP_TOKEN`, quando
+   existirem) e de blocos de chave privada em `ci-out/*.log`; o upload do artifact só roda se a redação concluir com sucesso,
+   pois o artifact não é mascarado pelo runner.
 3. `APPLE_API_KEY_P8_BASE64` — chave `.p8` da App Store Connect API Key em base64.
 4. `APPLE_API_KEY_ID` — Key ID da API Key.
 5. `APPLE_API_ISSUER_ID` — Issuer ID da API Key.

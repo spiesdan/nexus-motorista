@@ -3,7 +3,10 @@
 # Sem os 7 insumos do dono (XCODE_XIP_URL, XCODE_XIP_SHA256, APPLE_API_KEY_P8_BASE64,
 # APPLE_API_KEY_ID, APPLE_API_ISSUER_ID, IOS_TEST_DEVICE_UDID, IOS_TEST_DEVICE_NAME),
 # o job iOS falha explicito com BLOQUEADO_INSUMO e nunca fica verde sem IPA assinado.
-# Xcode.xip e baixado por URL privada + sha256, cacheado e removido do runner apos extracao.
+# XCODE_XIP_TOKEN e opcional: com ele e URL https://api.github.com/.../releases/assets/<id>
+# (ou https://github.com/...) o download usa Authorization: Bearer para asset privado do GitHub;
+# sem token ou para bucket publico/pre-assinado, baixa por URL direta https.
+# Xcode.xip e baixado + sha256, cacheado por sha (key: xcode-<sha256>) e removido do runner apos extracao.
 name: CI P5 nativo (Android + iOS xtool)
 
 on:
@@ -376,6 +379,7 @@ jobs:
               env:
                   XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
                   XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  XCODE_XIP_TOKEN: ${{ secrets.XCODE_XIP_TOKEN }}
               run: |
                   if [ -n "$XCODE_XIP_URL" ] && [ -n "$XCODE_XIP_SHA256" ]; then
                     echo "ok=1" >> "$GITHUB_OUTPUT"
@@ -385,6 +389,19 @@ jobs:
                     echo "ok=0" >> "$GITHUB_OUTPUT"
                     echo "xcode_xip_cfg=incompleto (ao menos um de XCODE_XIP_URL/XCODE_XIP_SHA256 ausente)"
                   fi
+                  case "$XCODE_XIP_URL" in
+                    https://api.github.com/*) TIPO_URL=github_api_asset ;;
+                    https://github.com/*) TIPO_URL=github_release ;;
+                    https://*) TIPO_URL=https_direto ;;
+                    '') TIPO_URL=ausente ;;
+                    *) TIPO_URL=invalido ;;
+                  esac
+                  TOKEN_STATUS=$([ -n "$XCODE_XIP_TOKEN" ] && echo presente || echo ausente)
+                  echo "token_secret=$TOKEN_STATUS" >> "$GITHUB_OUTPUT"
+                  {
+                    echo "xcode_xip_url_tipo=$TIPO_URL"
+                    echo "xcode_xip_token_secret=$TOKEN_STATUS"
+                  } | tee -a ci-out/ios-xtool-status.log
 
             - name: Cache Xcode.xip (somente com XCODE_XIP_URL + XCODE_XIP_SHA256)
               id: xcode_cache
@@ -392,7 +409,7 @@ jobs:
               uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
               with:
                   path: ${{ runner.temp }}/xcode-cache/Xcode.xip
-                  key: xcode-27.1-${{ steps.xip_cfg.outputs.sha256 }}
+                  key: xcode-${{ steps.xip_cfg.outputs.sha256 }}
                   restore-keys: ''
 
             - name: Baixar e verificar Xcode.xip (URL privada + sha256; segredo nunca em log)
@@ -400,17 +417,31 @@ jobs:
               env:
                   XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
                   XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  XCODE_XIP_TOKEN: ${{ secrets.XCODE_XIP_TOKEN }}
               run: |
                   set -euo pipefail
                   mkdir -p ci-out "$RUNNER_TEMP/xcode-cache" "$RUNNER_TEMP/private"
                   chmod 700 "$RUNNER_TEMP/xcode-cache" "$RUNNER_TEMP/private"
-                  # URL vai por stdin (-K -) para nao aparecer em argv; https obrigatorio; redacao final cobre logs.
-                  printf 'url = "%s"\n' "$XCODE_XIP_URL" | curl -fL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -K - -o "$RUNNER_TEMP/private/Xcode.xip"
+                  # URL e token (quando GitHub) vao por stdin (-K -) para nao aparecerem em argv; https obrigatorio.
+                  # Token so e enviado a hosts GitHub (api.github.com/github.com); URL direta publica/pre-assinada nao recebe token.
+                  case "$XCODE_XIP_URL" in
+                    https://api.github.com/*|https://github.com/*) URL_GITHUB=1 ;;
+                    *) URL_GITHUB=0 ;;
+                  esac
+                  if [ -n "${XCODE_XIP_TOKEN:-}" ] && [ "$URL_GITHUB" = "1" ]; then
+                    {
+                      printf 'header = "Authorization: Bearer %s"\n' "$XCODE_XIP_TOKEN"
+                      printf 'header = "Accept: application/octet-stream"\n'
+                      printf 'url = "%s"\n' "$XCODE_XIP_URL"
+                    } | curl -fL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -K - -o "$RUNNER_TEMP/private/Xcode.xip"
+                  else
+                    printf 'url = "%s"\n' "$XCODE_XIP_URL" | curl -fL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -K - -o "$RUNNER_TEMP/private/Xcode.xip"
+                  fi
                   echo "${XCODE_XIP_SHA256}  $RUNNER_TEMP/private/Xcode.xip" | sha256sum -c - > ci-out/xcode-xip-sha256.log
                   cat ci-out/xcode-xip-sha256.log
                   mv "$RUNNER_TEMP/private/Xcode.xip" "$RUNNER_TEMP/xcode-cache/Xcode.xip"
                   chmod 600 "$RUNNER_TEMP/xcode-cache/Xcode.xip"
-                  echo "xcode_xip_download=ok (sha256 conferido; valor nao ecoado)" | tee -a ci-out/ios-xtool-status.log
+                  echo "xcode_xip_download=ok (sha256 conferido; url/token nao ecoados)" | tee -a ci-out/ios-xtool-status.log
 
             - name: Verificar insumos Apple/Xcode.xip/UDID e registrar BLOQUEADO_INSUMO
               id: insumos
@@ -433,6 +464,7 @@ jobs:
                     echo "cocoapods=$(sed -n '1p' ci-out/constraints.log)"
                     echo "xcode_xip_url_secret=$([ -n "$XCODE_XIP_URL" ] && echo presente || echo ausente)"
                     echo "xcode_xip_sha256_secret=$([ -n "$XCODE_XIP_SHA256" ] && echo presente || echo ausente)"
+                    echo "xcode_xip_token_secret=${{ steps.xip_cfg.outputs.token_secret }}"
                     echo "xcode_xip_cache_hit=${{ steps.xcode_cache.outputs.cache-hit }}"
                     echo "apple_api_key_id_secret=$([ -n "$APPLE_API_KEY_ID" ] && echo presente || echo ausente)"
                     echo "apple_api_issuer_id_secret=$([ -n "$APPLE_API_ISSUER_ID" ] && echo presente || echo ausente)"
@@ -462,7 +494,7 @@ jobs:
                     exit 1
                   fi
                   echo "insumos_ok=1" >> "$GITHUB_OUTPUT"
-                  echo "insumos_ok=1 (todos os 7 secrets presentes; build do IPA assinado roda no proximo passo)" | tee -a ci-out/ios-xtool-status.log
+                  echo "insumos_ok=1 (todos os 7 insumos presentes; build do IPA assinado roda no proximo passo)" | tee -a ci-out/ios-xtool-status.log
 
             - name: Build e assinatura do IPA com xtool (somente com insumos do dono; sem lojas)
               if: steps.insumos.outputs.insumos_ok == '1'
@@ -520,10 +552,12 @@ jobs:
                   if-no-files-found: ignore
 
             - name: Redigir segredos dos logs iOS antes do upload (artifact nao e mascarado pelo runner)
+              id: redacao
               if: always()
               env:
                   XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
                   XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  XCODE_XIP_TOKEN: ${{ secrets.XCODE_XIP_TOKEN }}
                   APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
                   APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
                   APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
@@ -532,8 +566,9 @@ jobs:
               run: |
                   python3 - <<'PY'
                   import base64, os, pathlib, re
-                  keys = ('XCODE_XIP_URL', 'XCODE_XIP_SHA256', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER_ID',
-                          'APPLE_API_KEY_P8_BASE64', 'IOS_TEST_DEVICE_UDID', 'IOS_TEST_DEVICE_NAME')
+                  keys = ('XCODE_XIP_URL', 'XCODE_XIP_SHA256', 'XCODE_XIP_TOKEN', 'APPLE_API_KEY_ID',
+                          'APPLE_API_ISSUER_ID', 'APPLE_API_KEY_P8_BASE64', 'IOS_TEST_DEVICE_UDID',
+                          'IOS_TEST_DEVICE_NAME')
                   vals = [os.environ.get(k, '') for k in keys]
                   vals = [v for v in vals if v]
                   extra = []
@@ -563,7 +598,7 @@ jobs:
                   PY
 
             - name: Upload iOS xtool logs
-              if: always()
+              if: always() && steps.redacao.outcome == 'success'
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
               with:
                   name: ios-xtool-logs
