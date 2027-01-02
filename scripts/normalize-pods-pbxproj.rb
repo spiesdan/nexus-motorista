@@ -18,11 +18,14 @@ ALLOWED_ATTRIBUTES = %w[
   no_codegen codegen public_codegen private_codegen project_codegen Required
 ].freeze
 
+MIN_IPHONEOS_DEPLOYMENT_TARGET = Gem::Version.new("15.0")
+
 root = ARGV[0] || "ios"
 projects = Dir.glob(File.join(root, "**", "*.xcodeproj", "project.pbxproj")).sort.map { |pbxproj| File.dirname(pbxproj) }
 abort "normalize-pods-pbxproj: nenhum .xcodeproj encontrado em #{root}" if projects.empty?
 
 total_removed = 0
+low_targets = []
 projects.each do |path|
   project = Xcodeproj::Project.open(path)
   removed = 0
@@ -48,10 +51,20 @@ projects.each do |path|
   abort "normalize-pods-pbxproj: tokens ATTRIBUTES desconhecidos em #{path}: #{unknown.join(', ')}" unless unknown.empty?
 
   project.save if removed.positive?
+  project.targets.each do |target|
+    target.build_configurations.each do |config|
+      value = config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"]
+      next if value.nil? || value.to_s.empty?
+      if Gem::Version.new(value.to_s) < MIN_IPHONEOS_DEPLOYMENT_TARGET
+        low_targets << "#{File.basename(path)}:#{target.name}:#{config.name}=#{value}"
+      end
+    end
+  end
   puts "pbxproj=#{path} project_tokens_removidos=#{removed} tokens_attrs=#{seen.uniq.sort.join(',')}"
   total_removed += removed
 end
 
 abort "normalize-pods-pbxproj: nenhum token Project removido (esperado no Pods.xcodeproj gerado pelo CocoaPods 1.17)" if total_removed.zero?
+abort "normalize-pods-pbxproj: IPHONEOS_DEPLOYMENT_TARGET abaixo de #{MIN_IPHONEOS_DEPLOYMENT_TARGET}: #{low_targets.join(', ')}" unless low_targets.empty?
 
-puts "pods_pbxproj_normalizado=ok (xcodeproj=#{projects.length}, project_tokens_removidos=#{total_removed})"
+puts "pods_pbxproj_normalizado=ok (xcodeproj=#{projects.length}, project_tokens_removidos=#{total_removed}, iphoneos_deployment_target_min_ok=true)"

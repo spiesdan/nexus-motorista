@@ -99,8 +99,8 @@
 	<true/>
 	<key>TSLocationManagerLicense</key>
 	<string>${TRANSISTORSOFT_LICENSE_KEY_IOS}</string>
-	<key>UILaunchStoryboardName</key>
-	<string>BootSplash</string>
+	<key>UILaunchScreen</key>
+	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

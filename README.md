@@ -92,6 +92,13 @@ O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod 
 
 ### Assinatura e instalação locais (uso pessoal não comercial — passo do dono)
 
+**Compatibilidade xtool 2.0.0-beta.6 / Xcode 27.3 (CI Linux):** o xtool não emula `ibtool`, então os
+storyboards `LaunchScreen.storyboard`/`BootSplash.storyboard` foram retirados do target (o launch usa
+`UILaunchScreen` no `Info.plist` e o `AppDelegate` não injeta mais o storyboard nativo do RNBootSplash; a
+`LaunchCurtain` do JS cobre a abertura). O `Podfile` eleva o `IPHONEOS_DEPLOYMENT_TARGET` dos pods para `15.1`
+(piso do app; o Xcode 27.3 só aceita de 15.0 a 27.3.x) e o `normalize-pods-pbxproj.rb` falha se sobrar target
+abaixo de 15.0.
+
 O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
 
 - **Apple ID gratuito (modo password):** `xtool auth login --mode password` (Apple ID + senha + 2FA; o modo
