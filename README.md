@@ -104,8 +104,11 @@ em falha do `xtool dev build`, o workflow roda um retry `--verbose` e sobe só o
 é apontado para `bash` antes do `pod install` (`sh-bash.log`), porque scripts do CocoaPods/RN usam bashisms
 (`set -o pipefail`, `source`) que o `dash` não aceita; no macOS `/bin/sh` já é bash. A ferramenta `copypng` da
 Apple não existe no xtool Linux (a tarefa `CopyPNGFile` falha com `unable to spawn process 'copypng'`); o job
-instala um shim `copypng` em `PATH` que exige PNG válido e copia os bytes idênticos, ignorando `-compress` e
-`-strip-PNG-text`, e registra as chamadas em `copypng-shim.log` no artifact `ios-xtool-logs`.
+instala shims em `PATH` para `copypng` (exige PNG válido, copia os bytes idênticos e ignora `-compress` e
+`-strip-PNG-text`) e para `ditto` (alguns scripts de pods, como o `Copy generated compatibility header` do
+`PromisesSwift`, chamam `ditto` sem `set -e`; sem o shim o modulemap fica só com o submodule Swift e quebra a
+compilação de módulos Objective-C que importam `PromisesSwift`). As chamadas ficam em `copypng-shim.log` e
+`ditto-shim.log` no artifact `ios-xtool-logs`.
 
 O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
 
