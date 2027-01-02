@@ -323,6 +323,16 @@ jobs:
                   if [ -f "$BRIDGING_DIR/bridging.modulemap" ]; then
                     sudo cp -f "$BRIDGING_DIR/bridging.modulemap" /usr/local/include/swift/bridging.modulemap
                   fi
+                  # O swift-frontend compila com -sdk iPhoneOS27.3.sdk (sysroot iOS), onde /usr/local/include
+                  # do host nao entra. Publica num dir dedicado e passa via HEADER_SEARCH_PATHS dos pods
+                  # (Podfile le SWIFT_BRIDGING_INCLUDE), virando -Xcc -I no Swift e -I no C++.
+                  BRIDGING_INC="$RUNNER_TEMP/swift-bridging-include"
+                  mkdir -p "$BRIDGING_INC/swift"
+                  cp -f "$BRIDGING" "$BRIDGING_INC/swift/bridging"
+                  if [ -f "$BRIDGING_DIR/bridging.modulemap" ]; then
+                    cp -f "$BRIDGING_DIR/bridging.modulemap" "$BRIDGING_INC/swift/bridging.modulemap"
+                  fi
+                  echo "SWIFT_BRIDGING_INCLUDE=$BRIDGING_INC" >> "$GITHUB_ENV"
                   CLANGXX=$(command -v clang++ || true)
                   [ -n "$CLANGXX" ] || CLANGXX="$SWIFT_USR/bin/clang++"
                   printf '#include <swift/bridging>\nSWIFT_COMPUTED_PROPERTY\n' > /tmp/swift-bridging-probe.cpp
@@ -332,7 +342,7 @@ jobs:
                     exit 1
                   fi
                   {
-                    echo "swift_bridging=ok (origem=$BRIDGING; destino=/usr/local/include/swift/bridging; clang=$CLANGXX)"
+                    echo "swift_bridging=ok (origem=$BRIDGING; destino=/usr/local/include/swift/bridging; include_pods=$BRIDGING_INC; clang=$CLANGXX)"
                     echo "swift_bridging_macro=import_computed_property (SWIFT_COMPUTED_PROPERTY expande; NitroModules ArrayBuffer.data/size/isOwner)"
                     "$CLANGXX" -x c++ -E -v /dev/null 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p' || true
                   } | tee ci-out/swift-bridging.log
