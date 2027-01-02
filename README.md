@@ -75,7 +75,10 @@ em PRs próprios no `spiesdan/nexus`).
 `BLOQUEADO_INSUMO` por causa deles (não há App Store Connect API key/Programa pago no fluxo). Se o dono
 tiver algum cadastrado, ele entra apenas na redação de `ci-out/*.log` (incluindo base64/PEM) antes do upload.
 
-Fluxo quando `XCODE_XIP_URL` + `XCODE_XIP_SHA256` existem: `xtool xcode install <Xcode.xip>` →
+Fluxo quando `XCODE_XIP_URL` + `XCODE_XIP_SHA256` existem: `pod install` (com shim de preflight) →
+`scripts/normalize-pods-pbxproj.rb` (remove o token de visibilidade `Project` dos `.pbxproj` gerados pelo CocoaPods,
+equivalente à visibilidade padrão de header, porque o XcodeProj 9.17.6 do xtool 2.0.0-beta.6 não o reconhece; log em
+`ios-pods-pbxproj-normalize.log` e falha explícita em qualquer outro token desconhecido) → `xtool xcode install <Xcode.xip>` →
 `xtool dev build --ipa --configuration release` em `ios/` (**sem `--sign`**) → artifact
 `nexus-motorista-ios-<sha>-unsigned.ipa` + `ios-ipa.sha256` (basename relativo, gerado e conferido com
 `sha256sum -c` dentro de `ci-out/`). O IPA sai **não assinado**. Antes do upload, `ios-xtool-logs` passa por

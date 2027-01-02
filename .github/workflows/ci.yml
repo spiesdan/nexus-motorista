@@ -376,6 +376,19 @@ jobs:
                   fi
                   exit 0
 
+            - name: Normalizar .pbxproj do CocoaPods (token Project -> visibilidade padrao; compat xtool XcodeProj 9.17.6)
+              run: |
+                  mkdir -p ci-out
+                  POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
+                  if [ "${POD_RC:-1}" != "0" ]; then
+                    echo "pods_pbxproj_normalize=skipped (pod_install_rc=${POD_RC:-unknown})" | tee ci-out/ios-pods-pbxproj-normalize.log
+                    exit 0
+                  fi
+                  # CocoaPods 1.17 grava ATTRIBUTES = (Project, ) em headers de pods sem framework/umbrella;
+                  # o XcodeProj 9.17.6 do xtool 2.0.0-beta.6 nao aceita o token Project. Remover Project
+                  # preserva a visibilidade padrao de header; tokens desconhecidos falham explicito.
+                  bundle exec ruby scripts/normalize-pods-pbxproj.rb ios | tee ci-out/ios-pods-pbxproj-normalize.log
+
             - name: Detectar presenca de XCODE_XIP_URL + XCODE_XIP_SHA256 (sem ecoar valores)
               id: xip_cfg
               env:
@@ -592,6 +605,7 @@ jobs:
                       ci-out/ios-xtool-status.log
                       ci-out/xcodebuild-shim.log
                       ci-out/ios-xcode-install.log
+                      ci-out/ios-pods-pbxproj-normalize.log
                       ci-out/ios-xtool-build.log
                       ci-out/ios-ipa.sha256
                   retention-days: 7
