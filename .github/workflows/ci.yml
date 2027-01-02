@@ -301,6 +301,42 @@ jobs:
                   echo "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH"
                   "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin/swift" --version | tee ci-out/swift-version.log
 
+            - name: Publicar swift/bridging no include padrao do clang Linux (C++ interop NitroModules)
+              run: |
+                  set -euo pipefail
+                  mkdir -p ci-out
+                  SWIFT_USR=$(dirname "$(dirname "$(readlink -f "$(command -v swift)")")")
+                  BRIDGING=""
+                  for cand in "$SWIFT_USR/include/swift/bridging" "$SWIFT_USR/lib/swift/include/swift/bridging" "$SWIFT_USR/lib/swift/bridging"; do
+                    if [ -f "$cand" ]; then BRIDGING="$cand"; break; fi
+                  done
+                  if [ -z "$BRIDGING" ]; then
+                    echo "swift_bridging=ausente (procurado em $SWIFT_USR/include/swift, $SWIFT_USR/lib/swift/include/swift, $SWIFT_USR/lib/swift)" | tee ci-out/swift-bridging.log
+                    exit 1
+                  fi
+                  # Toolchain OSS da Swift nao inclui <toolchain>/usr/include no search path padrao do clang;
+                  # sem <swift/bridging> o macro SWIFT_COMPUTED_PROPERTY fica vazio e o Swift nao ve
+                  # os getters C++ (data/size/isOwner) do NitroModules como propriedades.
+                  sudo mkdir -p /usr/local/include/swift
+                  sudo cp -f "$BRIDGING" /usr/local/include/swift/bridging
+                  BRIDGING_DIR=$(dirname "$BRIDGING")
+                  if [ -f "$BRIDGING_DIR/bridging.modulemap" ]; then
+                    sudo cp -f "$BRIDGING_DIR/bridging.modulemap" /usr/local/include/swift/bridging.modulemap
+                  fi
+                  CLANGXX=$(command -v clang++ || true)
+                  [ -n "$CLANGXX" ] || CLANGXX="$SWIFT_USR/bin/clang++"
+                  printf '#include <swift/bridging>\nSWIFT_COMPUTED_PROPERTY\n' > /tmp/swift-bridging-probe.cpp
+                  EXPANDED=$("$CLANGXX" -x c++ -std=c++20 -E /tmp/swift-bridging-probe.cpp)
+                  if ! printf '%s' "$EXPANDED" | grep -q 'import_computed_property'; then
+                    echo "swift_bridging=macro_vazio (clang=$CLANGXX; header copiado mas atributo nao expandiu)" | tee ci-out/swift-bridging.log
+                    exit 1
+                  fi
+                  {
+                    echo "swift_bridging=ok (origem=$BRIDGING; destino=/usr/local/include/swift/bridging; clang=$CLANGXX)"
+                    echo "swift_bridging_macro=import_computed_property (SWIFT_COMPUTED_PROPERTY expande; NitroModules ArrayBuffer.data/size/isOwner)"
+                    "$CLANGXX" -x c++ -E -v /dev/null 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p' || true
+                  } | tee ci-out/swift-bridging.log
+
             - name: Install usbmuxd / libimobiledevice tools
               run: |
                   sudo apt-get update
@@ -733,6 +769,7 @@ jobs:
                       ci-out/swift-version.log
                       ci-out/ios-pod-install.log
                       ci-out/sh-bash.log
+                      ci-out/swift-bridging.log
                       ci-out/copypng-shim.log
                       ci-out/ditto-shim.log
                       ci-out/ios-xtool-status.log

@@ -108,7 +108,10 @@ instala shims em `PATH` para `copypng` (exige PNG válido, copia os bytes idênt
 `-strip-PNG-text`) e para `ditto` (alguns scripts de pods, como o `Copy generated compatibility header` do
 `PromisesSwift`, chamam `ditto` sem `set -e`; sem o shim o modulemap fica só com o submodule Swift e quebra a
 compilação de módulos Objective-C que importam `PromisesSwift`). As chamadas ficam em `copypng-shim.log` e
-`ditto-shim.log` no artifact `ios-xtool-logs`.
+`ditto-shim.log` no artifact `ios-xtool-logs`. O toolchain Swift OSS do Linux não inclui `usr/include` no
+search path padrão do Clang; o job copia `swift/bridging` do toolchain para `/usr/local/include/swift/` e prova
+que `SWIFT_COMPUTED_PROPERTY` expande para `import_computed_property` (`swift-bridging.log`), caminho usado
+pelos getters C++ do `NitroModules` (`ArrayBuffer.data/size/isOwner`).
 
 O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
 
