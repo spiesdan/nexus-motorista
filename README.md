@@ -100,7 +100,9 @@ storyboards `LaunchScreen.storyboard`/`BootSplash.storyboard` foram retirados do
 abaixo de 15.0. O `HERMES_CLI_PATH` dos xcconfigs do CocoaPods (que aponta para `hermesc/osx-bin/hermesc`, binário
 Mach-O) é trocado no runner Linux para `hermesc/linux64-bin/hermesc` (ELF do mesmo pacote `hermes-compiler`);
 em falha do `xtool dev build`, o workflow roda um retry `--verbose` e sobe só o extrato de diagnóstico em
-`ios-xtool-build-diagnostico.log` (o modo normal do xtool omite saída de tarefas).
+`ios-xtool-build-diagnostico.log` (o modo normal do xtool omite saída de tarefas). No runner Linux o `/bin/sh`
+é apontado para `bash` antes do `pod install` (`sh-bash.log`), porque scripts do CocoaPods/RN usam bashisms
+(`set -o pipefail`, `source`) que o `dash` não aceita; no macOS `/bin/sh` já é bash.
 
 O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
 

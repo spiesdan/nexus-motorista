@@ -324,6 +324,13 @@ jobs:
                   yarn install --immutable
                   cp .env.example .env
 
+            - name: Usar bash como /bin/sh (scripts CocoaPods/RN usam bashisms; Ubuntu /bin/sh=dash)
+              run: |
+                  mkdir -p ci-out
+                  sudo ln -sf /bin/bash /bin/sh
+                  /bin/sh -c 'set -euo pipefail; source /dev/null; echo "sh_bash_ok bash=$BASH_VERSION pipefail=1 source=1"' | tee ci-out/sh-bash.log
+                  { echo "sh_target=$(readlink -f /bin/sh)"; echo "sh_version=$(/bin/sh --version | head -1)"; } | tee -a ci-out/sh-bash.log
+
             - name: Shim de preflight xcodebuild -version (NAO compila; so destrava check_minimum_required_xcode do pod install)
               run: |
                   mkdir -p ci-out "$RUNNER_TEMP/xcodebuild-shim"
@@ -539,10 +546,10 @@ jobs:
                     echo "ios_build_rc=$BUILD_RC; retry verbose para diagnostico (o build normal do xtool omite saida de tarefas)" | tee -a ci-out/ios-xtool-status.log
                     ( cd ios && "$XTOOL" dev build --ipa --configuration release --verbose ) > ci-out/ios-xtool-build-verbose.log 2>&1 || true
                     {
-                      grep -aE "error:|Error:|failed|Failed|diagnostic|Diagnostic|exit [1-9]|not found|No such|undefined|Exec format" ci-out/ios-xtool-build-verbose.log | tail -250 || true
+                      grep -aE "Kind\.error|error:|Error:|failed|Failed|taskOutput|not found|No such|undefined|Exec format" ci-out/ios-xtool-build-verbose.log | tail -250 || true
                       echo "--- tail verbose ---"
-                      tail -120 ci-out/ios-xtool-build-verbose.log || true
-                    } | cut -c1-1200 > ci-out/ios-xtool-build-diagnostico.log
+                      tail -80 ci-out/ios-xtool-build-verbose.log || true
+                    } | cut -c1-12000 > ci-out/ios-xtool-build-diagnostico.log
                     rm -f ci-out/ios-xtool-build-verbose.log
                     exit "$BUILD_RC"
                   fi
@@ -625,6 +632,7 @@ jobs:
                       ci-out/xtool-sha256.log
                       ci-out/swift-version.log
                       ci-out/ios-pod-install.log
+                      ci-out/sh-bash.log
                       ci-out/ios-xtool-status.log
                       ci-out/xcodebuild-shim.log
                       ci-out/ios-xcode-install.log
