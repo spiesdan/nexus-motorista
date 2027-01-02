@@ -388,6 +388,15 @@ jobs:
                   # o XcodeProj 9.17.6 do xtool 2.0.0-beta.6 nao aceita o token Project. Remover Project
                   # preserva a visibilidade padrao de header; tokens desconhecidos falham explicito.
                   bundle exec ruby scripts/normalize-pods-pbxproj.rb ios | tee ci-out/ios-pods-pbxproj-normalize.log
+                  # Hermes: o podspec aponta HERMES_CLI_PATH para hermesc/osx-bin/hermesc (Mach-O universal);
+                  # no runner Linux o binario valido do mesmo pacote e hermesc/linux64-bin/hermesc (ELF).
+                  HERMES_XCCONFIGS=$(grep -rl "hermesc/osx-bin/hermesc" "ios/Pods/Target Support Files" --include='*.xcconfig' 2>/dev/null | wc -l | tr -d ' ')
+                  if [ "$HERMES_XCCONFIGS" != "0" ]; then
+                    find "ios/Pods/Target Support Files" -name '*.xcconfig' -exec sed -i 's#hermesc/osx-bin/hermesc#hermesc/linux64-bin/hermesc#g' {} +
+                  fi
+                  HERMES_LINUX=$(grep -rl "hermesc/linux64-bin/hermesc" "ios/Pods/Target Support Files" --include='*.xcconfig' 2>/dev/null | wc -l | tr -d ' ')
+                  echo "hermes_cli_path_linux=ok (xcconfig_osx=$HERMES_XCCONFIGS, xcconfig_linux=$HERMES_LINUX)" | tee -a ci-out/ios-pods-pbxproj-normalize.log
+                  test "$HERMES_LINUX" -ge 1
 
             - name: Detectar presenca de XCODE_XIP_URL + XCODE_XIP_SHA256 (sem ecoar valores)
               id: xip_cfg
@@ -522,7 +531,21 @@ jobs:
                   # Apple ID gratuito via xtool auth login --mode password (+2FA, validade 7 dias, re-assinar)
                   # ou certificado/adhoc proprio do dono. Sem App Store Connect/TestFlight/Programa pago.
                   echo "ios_build_mode=nao_assinado (--ipa --configuration release; sem --sign; sem Apple API key/UDID)" | tee -a ci-out/ios-xtool-status.log
+                  set +e
                   ( cd ios && "$XTOOL" dev build --ipa --configuration release ) 2>&1 | tee ci-out/ios-xtool-build.log
+                  BUILD_RC=${PIPESTATUS[0]}
+                  set -e
+                  if [ "$BUILD_RC" != "0" ]; then
+                    echo "ios_build_rc=$BUILD_RC; retry verbose para diagnostico (o build normal do xtool omite saida de tarefas)" | tee -a ci-out/ios-xtool-status.log
+                    ( cd ios && "$XTOOL" dev build --ipa --configuration release --verbose ) > ci-out/ios-xtool-build-verbose.log 2>&1 || true
+                    {
+                      grep -aE "error:|Error:|failed|Failed|diagnostic|Diagnostic|exit [1-9]|not found|No such|undefined|Exec format" ci-out/ios-xtool-build-verbose.log | tail -250 || true
+                      echo "--- tail verbose ---"
+                      tail -120 ci-out/ios-xtool-build-verbose.log || true
+                    } | cut -c1-1200 > ci-out/ios-xtool-build-diagnostico.log
+                    rm -f ci-out/ios-xtool-build-verbose.log
+                    exit "$BUILD_RC"
+                  fi
                   IPA=$(find . -name '*.ipa' -newer ci-out/ios-xtool-status.log | head -1)
                   test -n "$IPA"
                   SHA="$HEAD_SHA"
@@ -607,6 +630,7 @@ jobs:
                       ci-out/ios-xcode-install.log
                       ci-out/ios-pods-pbxproj-normalize.log
                       ci-out/ios-xtool-build.log
+                      ci-out/ios-xtool-build-diagnostico.log
                       ci-out/ios-ipa.sha256
                   retention-days: 7
                   if-no-files-found: ignore
