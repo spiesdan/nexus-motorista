@@ -102,7 +102,10 @@ Mach-O) é trocado no runner Linux para `hermesc/linux64-bin/hermesc` (ELF do me
 em falha do `xtool dev build`, o workflow roda um retry `--verbose` e sobe só o extrato de diagnóstico em
 `ios-xtool-build-diagnostico.log` (o modo normal do xtool omite saída de tarefas). No runner Linux o `/bin/sh`
 é apontado para `bash` antes do `pod install` (`sh-bash.log`), porque scripts do CocoaPods/RN usam bashisms
-(`set -o pipefail`, `source`) que o `dash` não aceita; no macOS `/bin/sh` já é bash.
+(`set -o pipefail`, `source`) que o `dash` não aceita; no macOS `/bin/sh` já é bash. A ferramenta `copypng` da
+Apple não existe no xtool Linux (a tarefa `CopyPNGFile` falha com `unable to spawn process 'copypng'`); o job
+instala um shim `copypng` em `PATH` que exige PNG válido e copia os bytes idênticos, ignorando `-compress` e
+`-strip-PNG-text`, e registra as chamadas em `copypng-shim.log` no artifact `ios-xtool-logs`.
 
 O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
 

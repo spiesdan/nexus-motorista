@@ -514,6 +514,57 @@ jobs:
                   echo "insumos_ok=1" >> "$GITHUB_OUTPUT"
                   echo "insumos_ok=1 (XCODE_XIP_URL + XCODE_XIP_SHA256 presentes; build do IPA nao assinado roda no proximo passo)" | tee -a ci-out/ios-xtool-status.log
 
+            - name: Shim copypng (ferramenta PNG da Apple ausente no xtool Linux; copia PNG valido)
+              run: |
+                  mkdir -p ci-out "$RUNNER_TEMP/xtool-tools"
+                  : > ci-out/copypng-shim.log
+                  cat > "$RUNNER_TEMP/xtool-tools/copypng" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # copypng da Apple nao existe no xtool Linux: a tarefa CopyPNGFile tenta spawnar
+                  # 'copypng' e falha com ENOENT. Este shim valida a assinatura PNG e copia os bytes
+                  # identicos; opcoes (-compress, -strip-PNG-text, ...) sao aceitas e ignoradas.
+                  set -euo pipefail
+                  pos=()
+                  for arg in "$@"; do
+                    case "$arg" in
+                      -*) ;;
+                      *) pos+=("$arg") ;;
+                    esac
+                  done
+                  if [ "${#pos[@]}" -ne 2 ]; then
+                    echo "copypng(shim): esperado [opcoes] entrada.png saida.png; recebido ${#pos[@]} posicionais" >&2
+                    exit 2
+                  fi
+                  input="${pos[0]}"
+                  output="${pos[1]}"
+                  if [ ! -f "$input" ]; then
+                    echo "copypng(shim): entrada inexistente: $input" >&2
+                    exit 1
+                  fi
+                  magic=$(head -c 8 "$input" | od -An -tx1 | tr -d ' \n')
+                  if [ "$magic" != "89504e470d0a1a0a" ]; then
+                    echo "copypng(shim): entrada nao e PNG: $input" >&2
+                    exit 1
+                  fi
+                  mkdir -p "$(dirname "$output")"
+                  cp -f -- "$input" "$output"
+                  if [ -n "${COPYPNG_SHIM_LOG:-}" ]; then
+                    echo "copypng_shim ok in=$input out=$output" >> "$COPYPNG_SHIM_LOG"
+                  fi
+                  SHIM
+                  chmod +x "$RUNNER_TEMP/xtool-tools/copypng"
+                  echo "$RUNNER_TEMP/xtool-tools" >> "$GITHUB_PATH"
+                  # Autoteste com PNG 1x1 valido e opcoes reais do xcspec.
+                  python3 - <<'PY2'
+                  import base64, pathlib
+                  png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+                  pathlib.Path('ci-out/copypng-selftest-in.png').write_bytes(png)
+                  PY2
+                  COPYPNG_SHIM_LOG="$PWD/ci-out/copypng-shim.log" "$RUNNER_TEMP/xtool-tools/copypng" -compress -strip-PNG-text ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png
+                  cmp ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png
+                  rm -f ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png
+                  echo "copypng_shim=ok (path=$RUNNER_TEMP/xtool-tools/copypng; which=$(PATH="$RUNNER_TEMP/xtool-tools:$PATH" command -v copypng); copia bytes identicos; opcoes ignoradas)" | tee -a ci-out/copypng-shim.log
+
             - name: Build do IPA NAO ASSINADO com xtool (uso pessoal nao comercial; sem --sign; sem lojas)
               if: steps.insumos.outputs.insumos_ok == '1'
               env:
@@ -538,6 +589,10 @@ jobs:
                   # Apple ID gratuito via xtool auth login --mode password (+2FA, validade 7 dias, re-assinar)
                   # ou certificado/adhoc proprio do dono. Sem App Store Connect/TestFlight/Programa pago.
                   echo "ios_build_mode=nao_assinado (--ipa --configuration release; sem --sign; sem Apple API key/UDID)" | tee -a ci-out/ios-xtool-status.log
+                  # copypng da Apple nao existe no Linux; o shim em PATH cobre CopyPNGFile e registra chamadas.
+                  export PATH="$RUNNER_TEMP/xtool-tools:$PATH"
+                  export COPYPNG_SHIM_LOG="$PWD/ci-out/copypng-shim.log"
+                  test -x "$RUNNER_TEMP/xtool-tools/copypng"
                   set +e
                   ( cd ios && "$XTOOL" dev build --ipa --configuration release ) 2>&1 | tee ci-out/ios-xtool-build.log
                   BUILD_RC=${PIPESTATUS[0]}
@@ -551,8 +606,10 @@ jobs:
                       tail -80 ci-out/ios-xtool-build-verbose.log || true
                     } | cut -c1-12000 > ci-out/ios-xtool-build-diagnostico.log
                     rm -f ci-out/ios-xtool-build-verbose.log
+                    echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
                     exit "$BUILD_RC"
                   fi
+                  echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
                   IPA=$(find . -name '*.ipa' -newer ci-out/ios-xtool-status.log | head -1)
                   test -n "$IPA"
                   SHA="$HEAD_SHA"
@@ -633,6 +690,7 @@ jobs:
                       ci-out/swift-version.log
                       ci-out/ios-pod-install.log
                       ci-out/sh-bash.log
+                      ci-out/copypng-shim.log
                       ci-out/ios-xtool-status.log
                       ci-out/xcodebuild-shim.log
                       ci-out/ios-xcode-install.log
