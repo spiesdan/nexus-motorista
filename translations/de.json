@@ -1229,7 +1229,7 @@
             "notYet": "Noch nicht",
             "open": "Wegpunkt öffnen",
             "failed": "Ankunft bei %{place} nicht gesendet",
-            "failedBody": "Öffne Navigator, um sie zu erfassen."
+            "failedBody": "Öffne Nexus, um sie zu erfassen."
         },
         "chat": {
             "reply": "Antworten",
@@ -1250,12 +1250,11 @@
             "expired": "Das Angebot ist beendet",
             "expiredBody": "Es ist abgelaufen, bevor deine Antwort ankam.",
             "failed": "Deine Antwort auf das Angebot wurde nicht gesendet",
-            "failedBody": "Öffne Navigator, um zu antworten."
+            "failedBody": "Öffne Nexus, um zu antworten."
         }
     },
     "common": {
-        "fleetbase": "Fleetbase",
-        "navigator": "Navigator",
+        "nexus": "Nexus",
         "apiKey": "API-Schlüssel",
         "cancel": "Abbrechen",
         "new": "Neu",
@@ -1395,7 +1394,7 @@
     "DriverReportScreen": {},
     "LocationPermissionScreen": {
         "enableLocationServices": "Hinweis zu Standortdaten",
-        "enableLocationPrompt": "Fleetbase Navigator erfasst genaue Standortdaten, damit die Disposition und das Betriebsteam deiner Organisation Fahrer in Echtzeit verfolgen und den Fortschritt von Aufträgen sehen können, auch wenn die App geschlossen ist oder nicht genutzt wird. Der Standort wird erfasst, solange du online bist, und sicher an Fleetbase gesendet.",
+        "enableLocationPrompt": "Nexus erfasst genaue Standortdaten, damit die Disposition und das Betriebsteam deiner Organisation Fahrer in Echtzeit verfolgen und den Fortschritt von Aufträgen sehen können, auch wenn die App geschlossen ist oder nicht genutzt wird. Der Standort wird erfasst, solange du online bist, und sicher an Nexus gesendet.",
         "shareAndContinue": "Standort erlauben und weiter",
         "privacyPolicy": "Datenschutzerklärung",
         "permissionNeededTitle": "Standortzugriff nötig",
@@ -1932,8 +1931,6 @@
     },
     "signIn": {
         "title": "Anmelden",
-        "connectedTo": "%{organization} · %{host}",
-        "connectedToHost": "Verbunden mit %{host}",
         "emailLabel": "E-Mail",
         "emailPlaceholder": "du@firma.de",
         "passwordLabel": "Passwort",
@@ -1948,7 +1945,6 @@
         "invalidCredentials": "Diese Daten wurden nicht erkannt",
         "offline": "Zum Anmelden brauchst du eine Verbindung",
         "signingIn": "Anmeldung läuft…",
-        "changeServer": "Mit anderem Server verbinden",
         "emailTitle": "Mit E-Mail anmelden",
         "emailIntro": "Nutze die E-Mail und das Passwort von deiner Organisation.",
         "show": "Zeigen",
@@ -2700,7 +2696,7 @@
             "send": "Senden",
             "holdHint": "Loslassen zum Senden. Nach links wischen zum Löschen. Nach rechts wischen zum Feststellen, dann hast du beide Hände frei.",
             "lockedHint": "Aufnahme läuft. Sende sie, wenn du fertig bist, oder lösche sie.",
-            "noMicrophone": "Navigator kann das Mikrofon nicht nutzen. Erlaube es in den Einstellungen, um Sprachnachrichten zu senden.",
+            "noMicrophone": "Nexus kann das Mikrofon nicht nutzen. Erlaube es in den Einstellungen, um Sprachnachrichten zu senden.",
             "cannotRecord": "Aufnahme konnte nicht starten. Versuch es nochmal.",
             "needsConnection": "Sprachnachrichten brauchen zum Senden eine Verbindung. Nimm sie nochmal auf, sobald du Empfang hast.",
             "notSent": "Die Sprachnachricht konnte nicht gesendet werden."
@@ -2827,23 +2823,6 @@
         "outstanding": "Du kannst auch ohne sie starten, aber manches funktioniert erst, wenn du sie erlaubst.",
         "later": "Nicht jetzt",
         "continue": "Weiter"
-    },
-    "connect": {
-        "title": "Mit deinem Fleetbase verbinden",
-        "intro": "Gib die Adresse ein, die du von deiner Firma bekommen hast. Auf dem nächsten Bildschirm meldest du dich mit deinem eigenen Konto an.",
-        "hostLabel": "Serveradresse",
-        "hostHint": "Zum Beispiel fleetbase.deinefirma.de. https wird vorausgesetzt.",
-        "noKeyNeeded": "Kein API-Schlüssel nötig. Die App prüft die Adresse selbst, dann meldest du dich mit deinen eigenen Zugangsdaten an.",
-        "check": "Adresse prüfen",
-        "checkFailed": "Adresse nicht nutzbar",
-        "invalidUrl": "Das sieht nicht nach einer Webadresse aus. Prüfe sie auf Tippfehler.",
-        "insecure": "Diese Adresse ist nicht sicher (https). Dein Passwort würde unverschlüsselt gesendet, daher ist sie nicht erlaubt.",
-        "unreachable": "Unter dieser Adresse antwortet nichts. Prüfe die Schreibweise und ob dein Netz sie erreichen kann.",
-        "notFleetbase": "Es kam eine Antwort, aber kein Fleetbase-Server.",
-        "verified": "Fleetbase-Server gefunden",
-        "version": "Version %{version}",
-        "use": "Diesen Server nutzen",
-        "signInNext": "Als Nächstes meldest du dich mit deiner E-Mail und deinem Passwort an."
     },
     "dispatchMessage": {
         "title": "Nachricht der Disposition",
@@ -4386,7 +4365,7 @@
         "notAllowedBody": "Das Optimieren der Tour in der App ist für deine Organisation ausgeschaltet.",
         "engineVroom": "Berechnet vom Tourenoptimierer deiner Organisation, mit Straßenstrecken und Fahrzeiten.",
         "engineBuiltin": "Berechnet mit Straßenstrecken und Fahrzeiten.",
-        "vroomFallback": "Der Optimierer deiner Organisation war nicht verfügbar, daher wurde der eigene Planer von Navigator genutzt.",
+        "vroomFallback": "Der Optimierer deiner Organisation war nicht verfügbar, daher wurde der eigene Planer von Nexus genutzt.",
         "straightLine": "Schätzung per Luftlinie. Straßenstrecken waren nicht verfügbar, die echte Fahrt kann abweichen.",
         "offlineEstimate": "Schätzung per Luftlinie, auf deinem Handy berechnet. Eine neue Reihenfolge kannst du nutzen, sobald du Empfang hast.",
         "needsSignal": "Kein Empfang. Das ist eine Schätzung; zum Übernehmen brauchst du Empfang.",
@@ -4787,13 +4766,8 @@
         "body": "Touren, Aufträge und Zustellnachweise an einem Ort. Funktioniert auch ohne Empfang.",
         "bodyWithOrg": "Touren, Aufträge und Zustellnachweise für %{organization}. Funktioniert auch ohne Empfang.",
         "signIn": "Anmelden",
-        "link": "Mit dem Server deiner Firma verbinden",
-        "changeServer": "Server wechseln",
-        "connectedTo": "Verbunden mit %{host}",
         "getStarted": "Los geht's",
-        "alreadyDrive": "Ich fahre schon mit Navigator",
-        "ownServer": "Deine Firma hat einen eigenen Server?",
-        "scan": "QR-Code scannen"
+        "alreadyDrive": "Ich fahre schon mit Nexus"
     },
     "reset": {
         "title": "Passwort vergessen?",
@@ -4820,47 +4794,6 @@
         "save": "Passwort speichern",
         "done": "Passwort geändert. Melde dich mit dem neuen an."
     },
-    "link": {
-        "scanTitle": "Mit deiner Firma verbinden",
-        "scanHint": "Scanne den Code, den dir deine Organisation zeigt",
-        "byHand": "Manuell eingeben",
-        "cancel": "Abbrechen",
-        "codeRead": "Code gelesen",
-        "linkOpened": "Du hast einen Link geöffnet",
-        "confirmTitle": "Navigator mit %{name} verbinden?",
-        "server": "Server",
-        "liveUpdates": "Live-Updates",
-        "accessKey": "Zugangsschlüssel",
-        "keyIncluded": "Enthalten",
-        "keyMissing": "Fehlt",
-        "connect": "Verbinden und anmelden",
-        "edit": "Angaben prüfen oder ändern",
-        "warning": "Verbinde nur, wenn deine Organisation dir das gegeben hat. Du wirst vom aktuellen Server abgemeldet.",
-        "checking": "Server wird geprüft…",
-        "found": "Server gefunden",
-        "version": "Fleetbase %{version}",
-        "checkAgain": "Erneut prüfen",
-        "failed": {
-            "invalid-url": "Das ist keine Webadresse",
-            "insecure": "Die Adresse muss mit https:// beginnen",
-            "unreachable": "Server nicht erreichbar",
-            "not-fleetbase": "Diese Adresse ist kein Fleetbase-Server"
-        },
-        "cameraDenied": "Die Kamera ist für Navigator ausgeschaltet. Gib die Angaben stattdessen manuell ein.",
-        "notALink": "Das ist kein Navigator-Link.",
-        "manualTitle": "Manuell verbinden",
-        "manualIntro": "Füge den Link deiner Organisation ein oder trag die Angaben selbst ein.",
-        "pasteLabel": "Link deiner Organisation",
-        "pasteRead": "Link gelesen. Die Angaben unten sind ausgefüllt.",
-        "advanced": "Erweitert: Angaben ändern",
-        "serverAddress": "Serveradresse",
-        "socketAddress": "Adresse für Live-Updates",
-        "port": "Port",
-        "secure": "Sichere Live-Updates",
-        "secureHint": "Eingeschaltet lassen, sofern nicht anders gesagt",
-        "needsKey": "Zugangsschlüssel hinzufügen",
-        "reset": "Zurück zum Standardserver"
-    },
     "onboarding": {
         "organizationTitle": "Für wen fährst du heute?",
         "organizationBody": {
@@ -4870,7 +4803,7 @@
         "continueWith": "Weiter mit %{organization}",
         "lastUsed": "Hier angemeldet",
         "openSettings": "Einstellungen öffnen",
-        "blocked": "Das ist in den Handy-Einstellungen für Navigator ausgeschaltet. Schalte es dort ein.",
+        "blocked": "Das ist in den Handy-Einstellungen für Nexus ausgeschaltet. Schalte es dort ein.",
         "location": {
             "eyebrow": "Bevor du online gehst",
             "title": "Teile deinen Standort während der Arbeit",
@@ -4982,7 +4915,7 @@
             "other": "%{count} offen"
         },
         "drivingFor": "Du fährst für",
-        "version": "Navigator %{version}",
+        "version": "Nexus %{version}",
         "connectedTo": "verbunden mit %{host}",
         "versionLabel": "Version",
         "look": "Darstellung",
@@ -5216,8 +5149,8 @@
         "countOf": "%{count} von %{total}",
         "waiting": "Wartet auf Empfang",
         "denied": {
-            "title": "Navigator darf die Kamera nicht nutzen",
-            "body": "Schalte in den Einstellungen die Kamera für Navigator ein und komm dann hierher zurück. Dein Fortschritt bleibt erhalten.",
+            "title": "Nexus darf die Kamera nicht nutzen",
+            "body": "Schalte in den Einstellungen die Kamera für Nexus ein und komm dann hierher zurück. Dein Fortschritt bleibt erhalten.",
             "openSettings": "Einstellungen öffnen",
             "useLibrary": "Galerie nutzen"
         },
@@ -5853,7 +5786,7 @@
             "other": "%{count} Paare"
         },
         "onTheRoads": "auf der Straße",
-        "engineBuiltin": "Navigator",
+        "engineBuiltin": "Nexus",
         "noSteps": "Dieser Server meldet keine Zwischenschritte; die Antwort kommt auf einmal.",
         "guessCaps": "ERSTE SCHÄTZUNG · LUFTLINIE",
         "aboutShorter": "etwa %{distance} kürzer",

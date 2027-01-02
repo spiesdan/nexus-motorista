@@ -1229,7 +1229,7 @@
             "notYet": "Not yet",
             "open": "Open waypoint",
             "failed": "Arrival at %{place} wasn't sent",
-            "failedBody": "Open Navigator to mark it."
+            "failedBody": "Open Nexus to mark it."
         },
         "chat": {
             "reply": "Reply",
@@ -1250,12 +1250,11 @@
             "expired": "That offer has ended",
             "expiredBody": "It ran out before your answer arrived.",
             "failed": "Your answer to the offer wasn't sent",
-            "failedBody": "Open Navigator to answer it."
+            "failedBody": "Open Nexus to answer it."
         }
     },
     "common": {
-        "fleetbase": "Fleetbase",
-        "navigator": "Navigator",
+        "nexus": "Nexus",
         "apiKey": "API Key",
         "cancel": "Cancel",
         "new": "New",
@@ -1395,7 +1394,7 @@
     "DriverReportScreen": {},
     "LocationPermissionScreen": {
         "enableLocationServices": "Location Data Disclosure",
-        "enableLocationPrompt": "Fleetbase Navigator collects precise location data to enable real-time driver tracking and order progress updates for your organization’s dispatchers and operations team, even when the app is closed or not in use. Location is collected while you are online and is sent securely to Fleetbase.",
+        "enableLocationPrompt": "Nexus collects precise location data to enable real-time driver tracking and order progress updates for your organization’s dispatchers and operations team, even when the app is closed or not in use. Location is collected while you are online and is sent securely to Nexus.",
         "shareAndContinue": "Allow location and continue",
         "privacyPolicy": "Privacy Policy",
         "permissionNeededTitle": "Location Permission Needed",
@@ -1932,8 +1931,6 @@
     },
     "signIn": {
         "title": "Sign in",
-        "connectedTo": "%{organization} · %{host}",
-        "connectedToHost": "Connected to %{host}",
         "emailLabel": "Email",
         "emailPlaceholder": "you@company.com",
         "passwordLabel": "Password",
@@ -1948,7 +1945,6 @@
         "invalidCredentials": "Those details were not recognised",
         "offline": "You need a connection to sign in",
         "signingIn": "Signing in…",
-        "changeServer": "Connect to a different server",
         "emailTitle": "Sign in with email",
         "emailIntro": "Use the email and password your organisation gave you.",
         "show": "Show",
@@ -2700,7 +2696,7 @@
             "send": "Send",
             "holdHint": "Let go to send. Slide left to delete. Slide right to lock it and keep both hands free.",
             "lockedHint": "Recording. Send it when you're done, or delete it.",
-            "noMicrophone": "Navigator can't use the microphone. Allow it in Settings to send voice messages.",
+            "noMicrophone": "Nexus can't use the microphone. Allow it in Settings to send voice messages.",
             "cannotRecord": "Recording could not start. Try again.",
             "needsConnection": "Voice messages need a connection to send. Record it again once you have signal.",
             "notSent": "That voice message could not be sent."
@@ -2827,23 +2823,6 @@
         "outstanding": "You can start without these, but some things will not work until you allow them.",
         "later": "Not now",
         "continue": "Continue"
-    },
-    "connect": {
-        "title": "Connect to your Fleetbase",
-        "intro": "Enter the address your company gave you. You will sign in with your own account on the next screen.",
-        "hostLabel": "Server address",
-        "hostHint": "For example fleetbase.yourcompany.com. https is assumed.",
-        "noKeyNeeded": "No API key is needed. The app checks the address itself, then you sign in with your own credentials.",
-        "check": "Check address",
-        "checkFailed": "Could not use that address",
-        "invalidUrl": "That does not look like a web address. Check for a typo.",
-        "insecure": "That address is not secure (https). Your password would be sent in the clear, so it is not allowed.",
-        "unreachable": "Nothing answered at that address. Check the spelling, and that you are on a network that can reach it.",
-        "notFleetbase": "Something answered, but it is not a Fleetbase server.",
-        "verified": "Fleetbase server found",
-        "version": "Version %{version}",
-        "use": "Use this server",
-        "signInNext": "Next you will sign in with your own email and password."
     },
     "dispatchMessage": {
         "title": "Message from dispatch",
@@ -4386,7 +4365,7 @@
         "notAllowedBody": "Optimising your route from the app is turned off for your organisation.",
         "engineVroom": "Worked out by your organisation's route optimiser, on road distances and times.",
         "engineBuiltin": "Worked out on road distances and times.",
-        "vroomFallback": "Your organisation's optimiser wasn't available, so Navigator's own planner was used.",
+        "vroomFallback": "Your organisation's optimiser wasn't available, so Nexus's own planner was used.",
         "straightLine": "Straight-line estimate. Road distances weren't available, so the real drive may differ.",
         "offlineEstimate": "Straight-line estimate, worked out on your phone. You can use a new order once you have signal.",
         "needsSignal": "No signal. This is an estimate; using it needs signal.",
@@ -4787,13 +4766,8 @@
         "body": "Routes, orders and proof of delivery in one place. It keeps working when the signal doesn't.",
         "bodyWithOrg": "Routes, orders and proof of delivery for %{organization}. It keeps working when the signal doesn't.",
         "signIn": "Sign in",
-        "link": "Connect to your company's server",
-        "changeServer": "Change server",
-        "connectedTo": "Connected to %{host}",
         "getStarted": "Get started",
-        "alreadyDrive": "I already drive with Navigator",
-        "ownServer": "Your company has its own server?",
-        "scan": "Scan its QR code"
+        "alreadyDrive": "I already drive with Nexus"
     },
     "reset": {
         "title": "Forgot your password?",
@@ -4820,47 +4794,6 @@
         "save": "Save new password",
         "done": "Password changed. Sign in with the new one."
     },
-    "link": {
-        "scanTitle": "Connect to your company",
-        "scanHint": "Scan the code your organisation shows you",
-        "byHand": "Enter by hand",
-        "cancel": "Cancel",
-        "codeRead": "Code read",
-        "linkOpened": "You opened a link",
-        "confirmTitle": "Connect Navigator to %{name}?",
-        "server": "Server",
-        "liveUpdates": "Live updates",
-        "accessKey": "Access key",
-        "keyIncluded": "Included",
-        "keyMissing": "Missing",
-        "connect": "Connect and sign in",
-        "edit": "Check or edit the details",
-        "warning": "Only connect if your organisation gave you this. You'll be signed out of the server you're on now.",
-        "checking": "Checking the server…",
-        "found": "Server found",
-        "version": "Fleetbase %{version}",
-        "checkAgain": "Check again",
-        "failed": {
-            "invalid-url": "That isn't a web address",
-            "insecure": "The address must start with https://",
-            "unreachable": "Can't reach that server",
-            "not-fleetbase": "That address isn't a Fleetbase server"
-        },
-        "cameraDenied": "The camera is switched off for Navigator. Enter the details by hand instead.",
-        "notALink": "That isn't a Navigator link.",
-        "manualTitle": "Connect by hand",
-        "manualIntro": "Paste the link your organisation sent, or fill in the details yourself.",
-        "pasteLabel": "Link from your organisation",
-        "pasteRead": "Link read. The details below are filled in.",
-        "advanced": "Advanced: edit the details",
-        "serverAddress": "Server address",
-        "socketAddress": "Live updates address",
-        "port": "Port",
-        "secure": "Secure live updates",
-        "secureHint": "Leave on unless you were told otherwise",
-        "needsKey": "Add the access key",
-        "reset": "Go back to the default server"
-    },
     "onboarding": {
         "organizationTitle": "Who are you driving for today?",
         "organizationBody": {
@@ -4870,7 +4803,7 @@
         "continueWith": "Continue with %{organization}",
         "lastUsed": "Signed in here",
         "openSettings": "Open Settings",
-        "blocked": "This is switched off for Navigator in your phone's settings. Turn it on there.",
+        "blocked": "This is switched off for Nexus in your phone's settings. Turn it on there.",
         "location": {
             "eyebrow": "Before you go online",
             "title": "Share your location while you work",
@@ -4982,7 +4915,7 @@
             "other": "%{count} open"
         },
         "drivingFor": "Driving for",
-        "version": "Navigator %{version}",
+        "version": "Nexus %{version}",
         "connectedTo": "connected to %{host}",
         "versionLabel": "Version",
         "look": "Look",
@@ -5216,8 +5149,8 @@
         "countOf": "%{count} of %{total}",
         "waiting": "Waiting for signal",
         "denied": {
-            "title": "Navigator can't use the camera",
-            "body": "Turn on Camera for Navigator in Settings, then come back here. Your place is kept.",
+            "title": "Nexus can't use the camera",
+            "body": "Turn on Camera for Nexus in Settings, then come back here. Your place is kept.",
             "openSettings": "Open Settings",
             "useLibrary": "Use library"
         },
@@ -5853,7 +5786,7 @@
             "other": "%{count} pairs"
         },
         "onTheRoads": "on the roads",
-        "engineBuiltin": "Navigator",
+        "engineBuiltin": "Nexus",
         "noSteps": "This server doesn't report its steps; the answer comes all at once.",
         "guessCaps": "FIRST GUESS · STRAIGHT LINE",
         "aboutShorter": "about %{distance} shorter",

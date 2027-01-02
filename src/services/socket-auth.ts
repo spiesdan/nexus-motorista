@@ -52,7 +52,7 @@ export function socketTokenUrl(host: string, namespace: string = 'v1'): string {
 }
 
 export function socketClientTag(version?: string | null): string {
-    return `navigator/${version || 'unknown'}`;
+    return `nexus-motorista/${version || 'unknown'}`;
 }
 
 /**

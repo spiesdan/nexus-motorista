@@ -2,15 +2,35 @@
   xmlns:tools="http://schemas.android.com/tools">
 
   <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-  <uses-permission android:name="android.permission.VIBRATE" />
-  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.CAMERA" />
-  <uses-permission android:name="android.permission.RECORD_AUDIO" />
-  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
-  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+  <!-- Poda P5: permissoes herdadas de bibliotecas (background/geolocation, push, camera/audio)
+       removidas do manifesto mesclado. Reintroduzir so com jornada P5 que justifique. -->
+  <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+  <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
+  <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+  <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove" />
+  <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+  <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+  <uses-permission android:name="android.permission.VIBRATE" tools:node="remove" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove" />
+  <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" tools:node="remove" />
+  <uses-permission android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE" tools:node="remove" />
+  <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+  <uses-permission android:name="com.huawei.hms.permission.ACTIVITY_RECOGNITION" tools:node="remove" />
+  <uses-permission android:name="com.huawei.permission.external_app_settings.USE_COMPONENT" tools:node="remove" />
+  <uses-permission android:name="oppo.permission.OPPO_COMPONENT_SAFE" tools:node="remove" />
   <application 
     android:name=".MainApplication" 
     android:label="@string/app_name"
@@ -18,8 +38,7 @@
     android:roundIcon="@mipmap/ic_launcher_round"
     android:theme="@style/AppTheme" 
     android:networkSecurityConfig="@xml/network_security_config"
-    android:dataExtractionRules="@xml/data_extraction_rules" 
-    android:fullBackupContent="true"
+    android:allowBackup="false"
     tools:targetApi="s"
     android:supportsRtl="true"
     >
@@ -41,18 +60,28 @@
         <data android:scheme="${appLinkScheme}" />
     </intent-filter>
     </activity>
-    <!-- Buttons on Navigator's notifications (arrival, message reply, offer), answered without opening the app. -->
+    <!-- Buttons on Nexus Motorista notifications (arrival, message reply, offer), answered without opening the app. -->
     <receiver android:name=".push.PushActionReceiver" android:exported="false" />
     <service android:name=".push.PushActionTaskService" android:exported="false" />
+    <!-- P5 hardening: componentes herdados de libs vinham exportados sem permission no manifesto mesclado.
+         Mantem os componentes (tracking/notificacoes seguem usando) e forca exported=false via merger.
+         TSLocationManagerActivity: activity transitoria de dialogos de localizacao, sem intent-filter.
+         FcmInstanceIdListenerService: FirebaseMessagingService do react-native-notifications; a doc
+         oficial do FirebaseMessagingService recomenda exported=false com o intent-filter MESSAGING_EVENT. -->
+    <activity
+      android:name="com.transistorsoft.locationmanager.activity.TSLocationManagerActivity"
+      android:exported="false"
+      tools:replace="android:exported" />
+    <service
+      android:name="com.wix.reactnativenotifications.fcm.FcmInstanceIdListenerService"
+      android:exported="false"
+      tools:replace="android:exported" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/colorAccent" />
     <meta-data android:name="com.transistorsoft.locationmanager.license" android:value="@string/TRANSISTORSOFT_LICENSE_KEY_ANDROID" />
     <meta-data android:name="com.google.android.geo.API_KEY" android:value="@string/GOOGLE_MAPS_API_KEY" />
   </application>
   <queries>
-    <package android:name="com.instagram.android" />
-    <package android:name="com.twitter.android" />
-    <package android:name="com.zhiliaoapp.musically" />
     <!-- Navigation hand-off: Google Maps, Waze and Uber, found by package as well as by their addresses below. -->
     <package android:name="com.google.android.apps.maps" />
     <package android:name="com.waze" />

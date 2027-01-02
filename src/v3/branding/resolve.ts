@@ -152,7 +152,7 @@ const INK = '#0B1017';
  * names only its colour still gets a matching deep, on-colour and sunlight step.
  */
 function resolveBrandColors(colors: Record<string, any>) {
-    const preset = brandPresets[colors.preset] ?? brandPresets.fleetbase;
+    const preset = brandPresets[colors.preset] ?? brandPresets.standard;
     const primary: string = colors.primary ?? preset.primary;
     const custom = colors.primary !== undefined && colors.primary !== preset.primary;
     const contrastOn = (background: string) => ((contrastRatio(WHITE, background) ?? 0) >= (contrastRatio(INK, background) ?? 0) ? WHITE : INK);

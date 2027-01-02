@@ -176,7 +176,7 @@ describe('buildSubmission — the second-cut contract', () => {
         expect(results).toEqual([{ item_key: 'mirrors', label: 'Mirrors', category: 'Exterior', status: 'failed', severity: 'low', passed: false, comments: 'Loose', photos: ['b64'] }]);
         // The signature field stands in for the top-level signature; the meter field for the odometer.
         expect(body.signature).toMatchObject({ image: 'U0lH', signed_at: '2026-09-09T06:48:00.000Z' });
-        expect(body.meta).toMatchObject({ source_app: 'navigator', client_key: 'inspection_form_2:vehicle_1', unsafe: true });
+        expect(body.meta).toMatchObject({ source_app: 'nexus-motorista', client_key: 'inspection_form_2:vehicle_1', unsafe: true });
         expect(body.location).toEqual({ type: 'Point', coordinates: [-2.11, 50.68] });
     });
 

@@ -2,7 +2,7 @@
  * Update required (design section AK, s184–s186): the organisation's version
  * policy, checked at launch and every time the app comes back.
  *
- * Three steps, each set by the organisation (GET /public/navigator/app-version,
+ * Three steps, each set by the organisation (servido pelo BFF do motorista,
  * instance-wide with an organisation override): soft (a banner), dated (Home's
  * sheet with Later and the date), forced (the full screen). No signal never
  * creates a block; it only keeps one already known (the last answer is kept on
@@ -148,7 +148,7 @@ export function checkForUpdate(): Promise<void> {
     if (!source.host) return Promise.resolve();
     if (inflight) return inflight;
     const query = [`platform=${Platform.OS === 'ios' ? 'ios' : 'android'}`, source.organization ? `organization=${encodeURIComponent(source.organization)}` : ''].filter(Boolean).join('&');
-    const url = `${source.host.replace(/\/+$/, '')}/public/navigator/app-version?${query}`;
+    const url = `${source.host.replace(/\/+$/, '')}/config?${query}`;
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 10_000);
     inflight = fetch(url, { headers: { Accept: 'application/json' }, signal: abort.signal })

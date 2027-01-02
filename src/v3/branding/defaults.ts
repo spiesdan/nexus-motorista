@@ -8,7 +8,7 @@ import { CORE_TABS } from '../extensions/tabs';
 export const DEFAULT_BRANDING = {
     schemaVersion: 1 as const,
     name: undefined as string | undefined,
-    colors: { preset: 'fleetbase', tokens: {} as Record<string, Record<string, string>> },
+    colors: { preset: 'standard', tokens: {} as Record<string, Record<string, string>> },
     appearance: { defaultScheme: 'system', schemes: [...SCHEMES], allowUserToggle: true },
     typography: { scale: 1 },
     shape: { radius: { compact: 10, hero: 18 } },
@@ -17,7 +17,7 @@ export const DEFAULT_BRANDING = {
     // Four tabs: Home, Jobs, Chat, Me. The route lives inside Jobs; a build may still give it a tab of its own.
     navigation: { tabs: CORE_TABS.filter((tab) => tab !== 'Route') as string[], defaultTab: 'Today', tabOverrides: {} },
     // Legal links shown in Settings, Help and on sign-up. A white-label build points them at its own.
-    account: { hiddenLinks: [] as string[], privacyPolicyUrl: 'https://fleetbase.io/privacy', termsUrl: 'https://fleetbase.io/terms' as string | null },
+    account: { hiddenLinks: [] as string[], privacyPolicyUrl: '', termsUrl: null as string | null },
     features: { earnings: false },
     statuses: {},
     screens: {},

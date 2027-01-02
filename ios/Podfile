@@ -68,5 +68,38 @@ target 'NavigatorApp' do
         build_config.build_settings['ENVFILE'] = ENV['ENVFILE'] || '.env.prod'
       end
     end
+
+    # Toolchain Swift OSS no Linux nao expoe usr/include ao Clang importer (e o build usa
+    # -sdk iPhoneOS27.3.sdk, entao /usr/local/include do host nao basta). O workflow copia
+    # swift/bridging para um dir dedicado e exporta SWIFT_BRIDGING_INCLUDE; adicionamos esse
+    # dir em HEADER_SEARCH_PATHS dos pods para o Swift (-Xcc -I) e o C++ (-I) enxergarem o
+    # header. Sem ele SWIFT_COMPUTED_PROPERTY fica vazio e getData/getSize/getIsOwner do
+    # NitroModules nao viram propriedades Swift (data/size/isOwner).
+    if (bridging_include = ENV['SWIFT_BRIDGING_INCLUDE']) && File.directory?(File.join(bridging_include, 'swift'))
+      installer.pods_project.targets.each do |target|
+        target.build_configurations.each do |build_config|
+          current = build_config.build_settings['HEADER_SEARCH_PATHS']
+          paths = case current
+                  when Array then current.dup
+                  when String then [current]
+                  else ['$(inherited)']
+                  end
+          paths << '$(inherited)' unless paths.include?('$(inherited)')
+          paths << bridging_include unless paths.include?(bridging_include)
+          build_config.build_settings['HEADER_SEARCH_PATHS'] = paths
+        end
+      end
+    end
+
+    # Xcode 27.3 aceita IPHONEOS_DEPLOYMENT_TARGET apenas entre 15.0 e 27.3.x;
+    # pods antigos declaram 9.0-12.4. Eleva abaixo de 15.1 (mesmo piso do app)
+    # para o build no xtool/Xcode 27.3.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_config|
+        current = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        next if current && Gem::Version.new(current.to_s) >= Gem::Version.new('15.1')
+        build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+      end
+    end
   end
 end

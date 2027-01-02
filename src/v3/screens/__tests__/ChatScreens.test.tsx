@@ -21,7 +21,7 @@ const channel: ChatChannelRecord = {
     unread_count: 2,
     updated_at: '2026-08-21T11:54:52.000000Z',
     participants: [
-        { id: 'chat_participant_me', user: ME, name: 'Ron', email: 'ron@fleetbase.io' },
+        { id: 'chat_participant_me', user: ME, name: 'Ron', email: 'ron@example.com' },
         { id: 'chat_participant_her', user: 'user_other', name: 'Charlotte Thomas', is_online: true },
     ],
     last_message: { id: 'm2', content: 'Running about 10 minutes late.', created_at: '2026-08-21T11:54:52.000000Z' },
@@ -75,7 +75,7 @@ function mockApi(rows: unknown = [channel], detail: unknown = channel) {
                 ok: true, status: 200, statusText: 'OK',
                 // Real shape: User records, identified by `id`, with no `user` key.
                 json: () => Promise.resolve([
-                    { id: ME, name: 'Ron', email: 'ron@fleetbase.io', type: 'admin' },
+                    { id: ME, name: 'Ron', email: 'ron@example.com', type: 'admin' },
                     { id: 'user_a', name: 'Amara Osei', email: 'amara@example.test', type: 'admin', is_online: true },
                     { id: 'user_b', name: 'Ben Ortiz', email: 'ben@example.test', type: 'customer' },
                 ]),

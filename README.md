@@ -1,256 +1,157 @@
-<p align="center">
-  <img src="https://flb-assets.s3.ap-southeast-1.amazonaws.com/static/fleetbase-logo-svg.svg" width="380" height="100" alt="Fleetbase" />
-</p>
+# nexus-motorista — app nativo do motorista (Nexus)
 
-<p align="center">
-  The driver app for <a href="https://fleetbase.io">Fleetbase</a>.<br>
-  Routes, orders, proof of delivery, chat and the driver's vehicle, on iOS, Android and the web.
-</p>
+Base do aplicativo **nativo Android + iOS** do motorista do Nexus, refeita sobre a
+árvore upstream v3.0.10 (`b928bfbf44c870980f29a160226705d46b0c1fcd`,
+árvore equivalente neste fork em `31b7695`; atribuição e licença em
+`LICENSE.md`/`NOTICE`/`UPSTREAM.md`), com identidade white-label Nexus e
+o BFF previsto em `/api/v1/expedicao/motorista-app/**` (endpoints faltantes entram
+em PRs próprios no `spiesdan/nexus`).
 
-<p align="center">
-  <a href="https://github.com/fleetbase/navigator-app/actions/workflows/react-native-ci.yml"><img src="https://github.com/fleetbase/navigator-app/actions/workflows/react-native-ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/fleetbase/navigator-app/actions/workflows/store-release.yml"><img src="https://github.com/fleetbase/navigator-app/actions/workflows/store-release.yml/badge.svg" alt="Store release" /></a>
-  <a href="https://github.com/fleetbase/navigator-app/releases"><img src="https://img.shields.io/github/v/release/fleetbase/navigator-app?sort=semver" alt="Latest release" /></a>
-  <img src="https://img.shields.io/badge/React%20Native-0.86-61dafb?logo=react&logoColor=white" alt="React Native 0.86" />
-  <img src="https://img.shields.io/badge/platforms-iOS%20%7C%20Android%20%7C%20Web-4b5563" alt="Platforms: iOS, Android, Web" />
-  <img src="https://img.shields.io/badge/languages-7-4b5563" alt="Seven languages" />
-  <a href="LICENSE.md"><img src="https://img.shields.io/github/license/fleetbase/navigator-app" alt="License: AGPL-3.0" /></a>
-  <a href="https://discord.gg/V7RVWRQ2Wm"><img src="https://img.shields.io/discord/699834923032248430?logo=discord&logoColor=white&label=discord" alt="Discord" /></a>
-</p>
+- **Licença:** GNU Affero General Public License v3.0 ou posterior (AGPL-3.0-or-later) — [LICENSE.md](LICENSE.md).
+- **Código-fonte (AGPL):** https://github.com/spiesdan/nexus-motorista
+- **Atribuição e mudanças:** [NOTICE](NOTICE), [UPSTREAM.md](UPSTREAM.md), [MODIFICATIONS.md](MODIFICATIONS.md), [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES), [docs/licencas.md](docs/licencas.md), [docs/modificacoes-nexus.md](docs/modificacoes-nexus.md).
+- **Isolamento:** este repositório é AGPL e nenhum arquivo, asset ou dependência dele entra em `spiesdan/nexus` (MIT).
 
-<p align="center">
-  <a href="https://apps.apple.com/app/id1554208255">App Store</a> · <a href="https://play.google.com/store/apps/details?id=io.fleetbase.navigator">Google Play</a> · <a href="https://fleetbase.io/docs/apps/navigator-app/overview">Docs</a> · <a href="https://console.fleetbase.io">Console</a> · <a href="https://discord.gg/V7RVWRQ2Wm">Discord</a>
-</p>
+## Estado da base (P5 — `feat/p5-nativo-base`)
 
-<p align="center">
-  <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen.webp" width="240" alt="Home: the driver's current order, with the road route to the next waypoint on the map, the distance and time to it, and Navigate to waypoint" />
-  <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list.webp" width="240" alt="A job offered nearby: pickup and drop-off on the map, the distance to the pickup and the trip, with Accept and Decline" />
-  <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-proof-create-signature.webp" width="240" alt="Proof of delivery: the customer's signature, taken on the driver's phone" />
-</p>
+- Branch nativa parte de `31b7695` (upstream v3.0.10 com scrub histórico do token Mapbox documentado em `UPSTREAM.md`).
+- `android/` e `ios/` restaurados e limpos: `applicationId`/bundle id `br.com.nexus.motorista`,
+  app **Nexus Motorista**, deep link `nexusmotorista`, zero segredo/config de terceiro no repo
+  (`google-services.json`, `GoogleService-Info.plist`, keystore de debug e `.env` fora do git).
+- Build mínimo: Android `./gradlew assembleDebug` (compileSdk/target 36, buildTools 36.0.0,
+  NDK 27.1.12297006, Gradle 8.13, RN 0.86.3, minSdk 24) em runner Linux; iOS via **xtool 2.0.0-beta.6**
+  em runner Linux (CocoaPods >= 1.16, Ruby >= 3.1), condicionado apenas ao Xcode.xip do dono
+  (`XCODE_XIP_URL` + `XCODE_XIP_SHA256`); gera **IPA não assinado** para uso pessoal não comercial
+  (sem App Store/TestFlight/Programa Apple Developer pago).
+- Fora do primeiro build por decisão (P5/D-24): OTP/SMS, signup público, self-hosted/link de instância,
+  login social (Google/Apple), troca de organização e extensões de terceiros. A árvore v3 permanece;
+  os fluxos fora de escopo estão neutralizados no pré-login e o backend será ligado ao BFF Nexus nos próximos PRs.
+- **Sem build nativo local** (máquina de 8 GB): builds rodam só no CI Linux (`.github/workflows/ci.yml`).
+  O job iOS exige apenas o Xcode.xip do dono e registra `BLOQUEADO_INSUMO` sem ele; não é declarado verde sem o IPA.
+- **Android standalone:** `assembleDebug` embute o JS bundle (`assets/index.android.bundle`), sem cleartext
+  (`network_security_config` e manifesto mesclado sem `usesCleartextTraffic`) e com poda de permissões herdadas
+  (só INTERNET, ACCESS_NETWORK_STATE, localização fina/aproximada, CAMERA e POST_NOTIFICATIONS).
+- **Componentes exportados (hardening):** `TSLocationManagerActivity` (activity transitória de diálogos de
+  localização, sem intent-filter) e `FcmInstanceIdListenerService` (serviço FCM do `react-native-notifications`)
+  vinham `exported=true` sem `android:permission` nas libs; o `AndroidManifest.xml` do app força
+  `android:exported="false"` via `tools:replace`, mantendo os componentes e os intent-filters do FCM (a doc do
+  `FirebaseMessagingService` recomenda `exported=false` com `MESSAGING_EVENT`). O gate `scripts/check-android-exported.mjs`
+  roda no manifesto mesclado (`android-exported-check.txt` no artifact): só `MainActivity` (launcher) e componentes
+  com `android:permission` podem ficar exportados.
+- **Rede/BFF (E1):** `NEXUS_BFF_ORIGIN` é a única origem HTTPS aceita no build; o cliente monta
+  `/api/v1/expedicao/motorista-app/**` e rejeita host/rota fora do prefixo. Vazio = app inicia sem rede
+  (sem default externo). `@fleetbase/sdk` é patchado via `yarn patch` (host explícito/fail-closed);
+  fluxos self-hosted/link-instance/deep link `configure` e telas legadas foram removidos, e chaves antigas
+  de storage são limpas no boot. A tela Ajuda traz "Sobre e licenças" com a atribuição AGPL e
+  "Código-fonte (AGPL)".
+- **Artefatos são instaláveis apenas para teste** (APK debug por sideload; **IPA não assinado** gerado pelo xtool
+  para **uso pessoal não comercial**). **Sem App Store Connect/TestFlight, Google Play Console, Programa Apple
+  Developer pago, lojas, tag, release ou deploy.**
+  O IPA sai **não assinado**: a assinatura/instalação no iPhone é passo local do dono com Apple ID gratuito via
+  xtool (modo password: Apple ID + senha + 2FA; validade 7 dias, re-assinar depois) ou certificado/adhoc próprio,
+  se houver — ver "Assinatura e instalação locais" abaixo. Nenhum Apple ID, senha, UDID ou chave entra no CI,
+  repo, PR, log ou artefato.
+  O APK de teste é **debug** (`debuggable=true`, assinado com certificado de debug e `debug-overrides` confiando CAs
+  do usuário) — aceito conscientemente para sideload de teste; a futura build de sideload de produção/release exigirá
+  `debuggable=false`, assinatura própria e remoção desse `debug-overrides` (não é bloqueio desta base).
+- **Integridade dos artefatos:** `android-apk.sha256` e `ios-ipa.sha256` usam caminho relativo (basename)
+  ao diretório extraído do artifact; `sha256sum -c android-apk.sha256` / `sha256sum -c ios-ipa.sha256`
+  validam o binário no mesmo diretório.
 
-## Contents
+### Insumos iOS (2 obrigatórios + token opcional) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
 
-- [Overview](#overview)
-- [Screenshots](#screenshots)
-- [Features](#features)
-- [What the server needs](#what-the-server-needs)
-- [Quick start](#quick-start)
-- [Configuration](#configuration)
-- [Sign-in](#sign-in)
-- [Background location](#background-location)
-- [Languages](#languages)
-- [Branding and customization](#branding-and-customization)
-- [Releasing](#releasing)
-- [Development](#development)
-- [Contributing](#contributing)
-- [License](#license)
+1. `XCODE_XIP_URL` — URL https privada de leitura do Xcode.xip 27.3 (presigned de longa duração, ou asset de release do GitHub, ex. `https://api.github.com/repos/spiesdan/nexus-ios-inputs/releases/assets/<id>`). Aceita também URL direta de bucket público.
+2. `XCODE_XIP_SHA256` — sha256 esperado do Xcode.xip; o CI baixa com `curl -fL --proto '=https' --tlsv1.2`
+   (URL e token passados por stdin via `-K -`, fora do argv), confere o hash (falha explícita se divergir),
+   cacheia com `actions/cache` (`key: xcode-<sha256>`) e remove o `.xip` do runner após a extração.
+   Esses dois secrets ficam no `env` apenas dos steps que baixam/verificam o `.xip` (nunca no job inteiro,
+   nem em `yarn install`/`bundle install`/`pod install`).
+   **`XCODE_XIP_TOKEN` (opcional):** para asset em repo privado do GitHub, o step de download envia
+   `Authorization: Bearer <token>` + `Accept: application/octet-stream` via `-K -`; o token só é enviado a hosts
+   `api.github.com`/`github.com` por https (nunca a URL direta de bucket pré-assinado). URL e token não são ecoados.
 
-## Overview
+`APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`, `APPLE_API_KEY_P8_BASE64`, `IOS_TEST_DEVICE_UDID` e
+`IOS_TEST_DEVICE_NAME` **não são exigidos** pelo CI nem pelo gate — o job não fica vermelho nem
+`BLOQUEADO_INSUMO` por causa deles (não há App Store Connect API key/Programa pago no fluxo). Se o dono
+tiver algum cadastrado, ele entra apenas na redação de `ci-out/*.log` (incluindo base64/PEM) antes do upload.
 
-Navigator is the app your drivers carry. Dispatchers plan and assign the work in Fleet-Ops, in the Fleetbase Console; drivers do it in Navigator: they go online, follow the day's route, work each order through your organization's own steps, capture proof, chat with dispatch and customers, and look after their vehicle.
+Fluxo quando `XCODE_XIP_URL` + `XCODE_XIP_SHA256` existem: `pod install` (com shim de preflight) →
+`scripts/normalize-pods-pbxproj.rb` (remove o token de visibilidade `Project` dos `.pbxproj` gerados pelo CocoaPods,
+equivalente à visibilidade padrão de header, porque o XcodeProj 9.17.6 do xtool 2.0.0-beta.6 não o reconhece; log em
+`ios-pods-pbxproj-normalize.log` e falha explícita em qualquer outro token desconhecido) → `xtool xcode install <Xcode.xip>` →
+`xtool dev build --ipa --configuration release` em `ios/` (**sem `--sign`**) → artifact
+`nexus-motorista-ios-<sha>-unsigned.ipa` + `ios-ipa.sha256` (basename relativo, gerado e conferido com
+`sha256sum -c` dentro de `ci-out/`). O IPA sai **não assinado**. Antes do upload, `ios-xtool-logs` passa por
+redação dos valores de secret (XIP + `XCODE_XIP_TOKEN` + eventuais Apple/UDID) e de blocos de chave privada em
+`ci-out/*.log`; o upload do artifact só roda se a redação concluir com sucesso, pois o artifact não é mascarado
+pelo runner.
 
-One build serves a whole Fleetbase instance. Drivers sign in, and a driver who belongs to several organizations picks one. Operators also rebrand it and publish it as their own app, without forking it: everything a client build owns lives in one `brand/` folder.
+Sem `XCODE_XIP_URL`/`XCODE_XIP_SHA256`, o job iOS termina vermelho explícito com
+`BLOQUEADO_INSUMO: falta Xcode.xip do dono (XCODE_XIP_URL + XCODE_XIP_SHA256)` e nenhum IPA/artefato é publicado.
+O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod install`, não compila nem assina.
 
-It is built for the road: one-handed, outdoors in glare or at night, with signal that comes and goes. The next action is always in reach, identifiers are shown in full, and nothing a driver does offline is lost.
+### Assinatura e instalação locais (uso pessoal não comercial — passo do dono)
 
-## Screenshots
+**Compatibilidade xtool 2.0.0-beta.6 / Xcode 27.3 (CI Linux):** o xtool não emula `ibtool`, então os
+storyboards `LaunchScreen.storyboard`/`BootSplash.storyboard` foram retirados do target (o launch usa
+`UILaunchScreen` no `Info.plist` com `UIColorName=BootSplashColor`, colorset `#04060B` em `Images.xcassets`
+igual ao fundo sólido da `BootSplashBackground`, para não haver flash de cor antes da `LaunchCurtain` do JS;
+o `AppDelegate` não injeta mais o storyboard nativo do RNBootSplash). O `Podfile` eleva o `IPHONEOS_DEPLOYMENT_TARGET` dos pods para `15.1`
+(piso do app; o Xcode 27.3 só aceita de 15.0 a 27.3.x) e o `normalize-pods-pbxproj.rb` falha se sobrar target
+abaixo de 15.0. O `HERMES_CLI_PATH` dos xcconfigs do CocoaPods (que aponta para `hermesc/osx-bin/hermesc`, binário
+Mach-O) é trocado no runner Linux para `hermesc/linux64-bin/hermesc` (ELF do mesmo pacote `hermes-compiler`);
+em falha do `xtool dev build`, o workflow roda um retry `--verbose` e sobe só o extrato de diagnóstico em
+`ios-xtool-build-diagnostico.log` (o modo normal do xtool omite saída de tarefas). No runner Linux o `/bin/sh`
+é apontado para `bash` antes do `pod install` (`sh-bash.log`), porque scripts do CocoaPods/RN usam bashisms
+(`set -o pipefail`, `source`) que o `dash` não aceita; no macOS `/bin/sh` já é bash. A ferramenta `copypng` da
+Apple não existe no xtool Linux (a tarefa `CopyPNGFile` falha com `unable to spawn process 'copypng'`); o job
+instala shims em `PATH` para `copypng` (exige PNG válido, copia os bytes idênticos e ignora `-compress` e
+`-strip-PNG-text`) e para `ditto` (alguns scripts de pods, como o `Copy generated compatibility header` do
+`PromisesSwift`, chamam `ditto` sem `set -e`; sem o shim o modulemap fica só com o submodule Swift e quebra a
+compilação de módulos Objective-C que importam `PromisesSwift`). O script `Pods-NavigatorApp-frameworks.sh`
+gerado pelo CocoaPods chama o caminho absoluto `/usr/bin/codesign` do macOS para assinar ad-hoc os frameworks
+embutidos; no Linux do xtool esse binário não existe. O job instala `/usr/bin/codesign` como wrapper que
+delega ao `codesign` emulado do próprio xtool (`"$XTL_LOOPBACK_PATH" _emulate codesign "$@"`, disponível só no
+ambiente do build); fora do build ele apenas registra e não assina, coerente com o IPA não assinado. As
+chamadas ficam em `copypng-shim.log`, `ditto-shim.log` e `codesign-shim.log` no artifact `ios-xtool-logs`.
+O toolchain Swift OSS do Linux não inclui `usr/include` no
+search path padrão do Clang; o job copia `swift/bridging` do toolchain para `/usr/local/include/swift/` e para
+um diretório dedicado exportado em `SWIFT_BRIDGING_INCLUDE`, prova que `SWIFT_COMPUTED_PROPERTY` expande para
+`import_computed_property` (`swift-bridging.log`) e o `Podfile` adiciona esse diretório em
+`HEADER_SEARCH_PATHS` dos pods (vira `-Xcc -I` no Swift e `-I` no C++, necessário porque o build usa
+`-sdk iPhoneOS27.3.sdk`), caminho usado pelos getters C++ do `NitroModules` (`ArrayBuffer.data/size/isOwner`).
 
-From the seeded Navigator showcase, taken on an iPhone 16 Pro Max and an Android phone emulator. Every map draws the road route from the organization's routing engine.
+O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
 
-**Starting the shift**
+- **Apple ID gratuito (modo password):** `xtool auth login --mode password` (Apple ID + senha + 2FA; o modo
+  password funciona com qualquer Apple ID e usa APIs privadas, conforme o próprio xtool). Depois, no projeto
+  `ios/`, `xtool dev build --ipa --sign --configuration release` e `xtool install <ipa>` com o iPhone conectado
+  via USB/usbmuxd. O perfil de desenvolvimento gratuito expira em **7 dias** — é preciso re-assinar depois.
+- **Certificado/adhoc próprio:** se o dono já tiver certificado/perfil, use o fluxo local equivalente.
 
-| Welcome | Sign-in | Home | Jobs | Today's route |
-| :-: | :-: | :-: | :-: | :-: |
-| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-welcome-details.webp" width="160" alt="The welcome screen, with Get started, sign-in for existing drivers, and Scan its QR code for a self-hosted server" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-login-create.webp" width="160" alt="Sign-in by phone number, with a texted code" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen.webp" width="160" alt="Home: the current order and the road route to the next waypoint" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-orders-screen.webp" width="160" alt="Jobs: the current job, an offer nearby, and the next jobs today" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-route-list.webp" width="160" alt="Today's waypoints in order, with Optimise and Add a waypoint" /> |
+Nenhum Apple ID, senha, UDID ou chave entra no CI, repo, PR, log ou artefato. O objetivo é apenas uso pessoal
+não comercial; sem App Store, TestFlight ou Programa Apple Developer pago.
 
-**Doing the work**
+## Desenvolvimento local (JS)
 
-| Order | Trip | Items | Next step | Signature |
-| :-: | :-: | :-: | :-: | :-: |
-| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen.webp" width="160" alt="An order: the next step, the distance and time to the waypoint, and Mark Completed" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen-route-details.webp" width="160" alt="The order's trip: five waypoints, done and still to go" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen-customer-items-details.webp" width="160" alt="The order's items, with each one's waypoint and weight" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-activity-update.webp" width="160" alt="Updating the order to the organization's next step, with a slide to confirm" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-proof-create-signature.webp" width="160" alt="The customer's signature as proof of delivery" /> |
-
-**Offers, chat and earnings**
-
-| Offers | Incoming offer | Chats | Conversation | Earnings |
-| :-: | :-: | :-: | :-: | :-: |
-| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list.webp" width="160" alt="A job offered nearby on the map, with Accept and Decline" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-offer-dialog.webp" width="160" alt="An incoming offer over the map, with its countdown, the distance to the pickup and the trip" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-chats-screen.webp" width="160" alt="Chats with dispatch, customers and other drivers" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-chat-conversation-screen.webp" width="160" alt="A conversation with dispatch, with photos, read receipts and quick replies" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-earnings-details.webp" width="160" alt="The week's earnings: pay, tips and cash held, by job" /> |
-
-**The vehicle**
-
-| Vehicle | Inspection | Fill-up | Report an issue | Issues |
-| :-: | :-: | :-: | :-: | :-: |
-| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-vehicle-details.webp" width="160" alt="The driver's vehicle: odometer, checks, issues, fuel, papers and trailer" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-inspection-create.webp" width="160" alt="A pre-trip inspection: each check marked OK or Problem" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-create-fuel-report-screen.webp" width="160" alt="Logging a fill-up: amount, litres, price per litre and odometer" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-create-issue-screen.webp" width="160" alt="Reporting an issue: what it is about, the type, how urgent, and photos" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-issues-list.webp" width="160" alt="The driver's issues, open, in progress and closed" /> |
-
-**On Android**
-
-| Home | Order | Incoming offer | Conversation | Vehicle |
-| :-: | :-: | :-: | :-: | :-: |
-| <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-home-screen.webp" width="160" alt="Home on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-order-screen.webp" width="160" alt="An order on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-offer-dialog.webp" width="160" alt="An incoming offer on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-chat-conversation-screen.webp" width="160" alt="A conversation on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-vehicle-details.webp" width="160" alt="The vehicle on Android" /> |
-
-**Light appearance**
-
-| Home | Jobs | Order | Offers | Me |
-| :-: | :-: | :-: | :-: | :-: |
-| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen-light.webp" width="160" alt="Home in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-orders-screen-light.webp" width="160" alt="Jobs in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen-light.webp" width="160" alt="An order in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list-light.webp" width="160" alt="A job offered nearby in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-account-screen-light.webp" width="160" alt="The driver's account in the light appearance" /> |
-
-## Features
-
-**The day**
-- A Home screen that follows the shift: going online, the vehicle check, the next waypoint with its map, how the day is going, and anything that needs attention.
-- Jobs: today's route and loose orders together, with upcoming and past work, search, and the road route on the map.
-- Shifts and hours, breaks, and an end-of-day summary.
-
-**Doing the work**
-- Navigate with the driver's own maps app (Apple Maps, Google Maps, Waze or Uber), with a remembered default.
-- Arrive automatically by geofence or by hand, then your organization's own steps for that order type, including a choice of next step.
-- Proof per step: photo, signature, or scan with multi-scan against the expected items.
-- Cash on delivery, and failed deliveries with a reason, evidence and the outcome.
-- Re-optimizing the rest of the route, with a before and after; adding a waypoint (a place, a depot, a fuel or break stop, or a pin on the map).
-- Drivers can create orders where the organization allows it.
-
-**Offers**
-- Ad-hoc orders arrive as offers with a countdown, in the app, as a push or on the lock screen, with the route on a map. Accepted offers join the driver's work.
-- A Live Activity on iPhone for the job in progress.
-
-**Chat**
-- One-to-one and group chats with dispatch, customers and other drivers, tied to orders where they belong.
-- Photos, files and voice messages, quick replies, read state and unread counts.
-
-**Vehicle and paperwork**
-- The assigned vehicle and trailers, inspections with defects, photos and a signature, and vehicle papers.
-- Fuel log with receipt reading, and issue reports that can raise a work order.
-- Documents the organization asks drivers for.
-
-**Money**
-- Earnings with each job's pay worked out line by line, cash hand-ins and the driver's float, where the organization turns them on.
-
-**Always**
-- Works offline: actions taken without signal are queued, shown and sent when the phone is back online; anything that fails can be retried on its own.
-- Four themes: dark, light, sunlight (high contrast) and night (for driving).
-- Notifications, devices and sessions, help with diagnostics, account deletion.
-
-## What the server needs
-
-- **Fleetbase v0.9.0 or later**, which brings **Fleet-Ops v0.7.4** and **core-api v2.0.6**. Older servers lack the endpoints the app's screens use.
-- **The instance's platform token**, from the instance's admin settings. It only opens the sign-in routes; after sign-in the app works as the driver. An organization's API key works instead, for a build tied to one organization or an older server.
-- **Drivers** in Fleet-Ops with a phone number or an email and password, and ideally a vehicle.
-- **Ledger v0.1.1** for the cash desk (cash hand-ins and floats), and **VROOM** (or Fleetbase Hosted Routing) for route optimization, if you use them.
-
-## Quick start
-
-You need Node 20.19.4 or later, Yarn, Ruby with Bundler, Xcode for iOS and Android Studio for Android ([React Native environment setup](https://reactnative.dev/docs/set-up-your-environment)).
+Requisitos: Node 22, Corepack e Yarn 3.6.4.
 
 ```bash
-git clone git@github.com:fleetbase/navigator-app.git
-```
-
-```bash
-cd navigator-app && yarn install
-```
-
-```bash
-cp .env.example .env
-```
-
-Fill in `.env` (see [Configuration](#configuration)), then install the iOS pods and run the app:
-
-```bash
-yarn pod:install
-```
-
-```bash
-yarn ios
-```
-
-```bash
-yarn android
-```
-
-```bash
-yarn web
-```
-
-The web build shows the app as a phone-width column in the browser; [docs/web.md](docs/web.md) covers production builds and what a browser can't do.
-
-## Configuration
-
-Debug builds read `.env`; release builds (TestFlight, App Store, Google Play) read `.env.prod`. Every key in these files is compiled into the app, so keep signing passwords and store keys out of them.
-
-| Key | What it's for |
-| --- | --- |
-| `APP_NAME`, `APP_IDENTIFIER`, `APP_LINK_PREFIX` | The app's name, bundle id / package name, and its link scheme. |
-| `NAVIGATOR_V3` | `true` builds this app. `false` builds the old v2 app, kept for existing client builds. |
-| `FLEETBASE_HOST` | Your Fleetbase API, for example `https://api.fleetbase.io`. |
-| `FLEETBASE_PLATFORM_TOKEN` | The instance's platform token, for sign-in. |
-| `FLEETBASE_KEY` | An organization's API key: the fallback when there is no platform token. |
-| `SOCKETCLUSTER_HOST`, `_PORT`, `_SECURE`, `_PATH` | Live updates from the server. |
-| `GOOGLE_MAPS_API_KEY` | Google Maps on Android. |
-| `DEFAULT_COORDINATES` | Where the map opens before the phone has a location. |
-| `TRANSISTORSOFT_LICENSE_KEY_IOS`, `_ANDROID` | The background location licence, per platform. See [Background location](#background-location). |
-| `SENTRY_DSN` | Crash reporting. Off when empty; reports carry no names, phones, emails or request bodies. |
-| `ANDROID_VERSION_CODE`, `ANDROID_VERSION_NAME` | Android's version, for builds made outside the release workflow. |
-
-Self-hosted operators can also connect drivers to their instance without a special build: the instance shows a QR code, and the driver scans it from the sign-in screen.
-
-**Android release signing** reads the upload keystore from `android/local.properties`, Gradle properties or the environment, never from `.env`: `ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE`, `_STORE_PASSWORD`, `_KEY_ALIAS` and `_KEY_PASSWORD`. Android Studio's **Generate Signed App Bundle** works too.
-
-## Sign-in
-
-- **Phone number** with a texted six-digit code. The server falls back to email if the text can't be sent, and the app says which it used.
-- **Email and password**, with forgot and reset password by code.
-- **QR code** from a self-hosted instance, which connects the app to that server.
-
-A driver in several organizations chooses one after signing in, and can switch later from Me.
-
-## Background location
-
-Navigator shares the driver's location only while they are online, including when the app is in the background, using Transistor Software's [react-native-background-geolocation](https://www.transistorsoft.com/shop/products/react-native-background-geolocation). Debug builds run without a licence. Release builds need one per platform, bought from Transistor Software for your bundle id and package name, in `TRANSISTORSOFT_LICENSE_KEY_IOS` and `TRANSISTORSOFT_LICENSE_KEY_ANDROID`.
-
-## Languages
-
-English, Spanish, French, German, Arabic, Mongolian and Simplified Chinese. The app follows the phone's language, and drivers can choose another in Settings (and, on iPhone, in iOS Settings). Arabic lays out right to left. Each language is one file in [`translations/`](translations); a client build can add or replace copy in `brand/translations/<locale>.json`.
-
-## Branding and customization
-
-Everything a client build owns sits in a `brand/` folder that this repository never ships, so pulling a new release never touches a client's files.
-
-- **Branding** (`brand/navigator.brand.ts`): name, colours per theme, which themes drivers can pick, fonts, tabs, links, features and order statuses. See [docs/branding.md](docs/branding.md).
-- **Screens and components** (`brand/navigator.extensions.ts`): replace a screen or a component, or add routes, tabs and menu entries. See [docs/extensibility.md](docs/extensibility.md).
-- **Assets**: `brand/app-icon.png`, `brand/splash-screen.png` and `brand/logo.png`, turned into every size by `yarn generate:app-icon` and `yarn generate:launch-screen`.
-
-[docs/client-builds.md](docs/client-builds.md) covers setting up a client repository and upgrading it. To have it done for you, with store listings and submission handled, use [AppHelm](https://apphelm.fleetbase.io).
-
-## Releasing
-
-Merging a `release/vX.Y.Z` branch into `main` tags the version and publishes its GitHub release from [`RELEASE.md`](RELEASE.md). The tag then runs the [Store Release](.github/workflows/store-release.yml) workflow:
-
-- **iOS**: archived, signed and uploaded to TestFlight, then added to Internal Testers.
-- **Android**: built, signed and released on the Google Play internal track.
-
-Build numbers come from the stores, one past the highest already uploaded, so the project never needs editing for a release. Run the workflow by hand to rebuild a tag or to choose the platform, the TestFlight group or the Play track. Its header lists the secrets it needs.
-
-## Development
-
-```bash
-yarn test
-```
-
-```bash
+corepack enable && corepack prepare yarn@3.6.4 --activate
+yarn install --immutable
 yarn typecheck
-```
-
-```bash
 yarn lint
+yarn test --ci --runInBand
+node scripts/check-secrets.mjs
+node scripts/check-licenses.mjs
+node scripts/check-brand.mjs
 ```
 
-- The app is in [`src/v3`](src/v3): React Native 0.86 with the New Architecture, Tamagui for the UI, and i18n-js for copy.
-- Use `yarn brand:link` (and restart Metro) after adding or removing a file in `brand/`.
-- `yarn pod:reset` rebuilds the iOS pods from scratch.
+Identidade e configuração pública: copie `.env.example` para `.env` (nunca commite `.env`).
+Chaves de mapas, push, assinatura e Sentry entram por secret/variável no CI ou cofre do dono.
 
-## Contributing
+## Evidência e limites
 
-Issues and pull requests are welcome. For anything larger than a fix, open an issue or ask on [Discord](https://discord.gg/V7RVWRQ2Wm) first so we can agree on the approach. Pull requests run the tests, the web build and both native builds.
-
-## License
-
-[AGPL-3.0](LICENSE.md). Fleetbase is open source; for a commercial licence, contact [hello@fleetbase.io](mailto:hello@fleetbase.io).
+Plano e inventário de módulos: `Shared/nexus-expedicao/gates/p5-nativo-plano-inventario-20261231.md`.
+Guia de Design: `Shared/nexus-expedicao/gates/p5-guia-design-nativo-mobile-20261231.md`.
+O PR desta base é **draft** e não faz merge, tag, release ou deploy.

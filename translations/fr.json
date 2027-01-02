@@ -1229,7 +1229,7 @@
             "notYet": "Pas encore",
             "open": "Ouvrir le point",
             "failed": "L'arrivée à %{place} n'a pas été envoyée",
-            "failedBody": "Ouvrez Navigator pour la marquer."
+            "failedBody": "Ouvrez Nexus pour la marquer."
         },
         "chat": {
             "reply": "Répondre",
@@ -1250,12 +1250,11 @@
             "expired": "Cette offre est terminée",
             "expiredBody": "Elle a expiré avant l'arrivée de votre réponse.",
             "failed": "Votre réponse à l'offre n'a pas été envoyée",
-            "failedBody": "Ouvrez Navigator pour y répondre."
+            "failedBody": "Ouvrez Nexus pour y répondre."
         }
     },
     "common": {
-        "fleetbase": "Fleetbase",
-        "navigator": "Navigator",
+        "nexus": "Nexus",
         "apiKey": "Clé API",
         "cancel": "Annuler",
         "new": "Nouveau",
@@ -1395,7 +1394,7 @@
     "DriverReportScreen": {},
     "LocationPermissionScreen": {
         "enableLocationServices": "Utilisation de votre position",
-        "enableLocationPrompt": "Fleetbase Navigator collecte votre position précise pour permettre le suivi en temps réel du chauffeur et la mise à jour de l'avancement des commandes pour les répartiteurs et l'équipe d'exploitation de votre organisation, même lorsque l'appli est fermée ou inutilisée. La position est collectée tant que vous êtes en ligne et envoyée de façon sécurisée à Fleetbase.",
+        "enableLocationPrompt": "Nexus collecte votre position précise pour permettre le suivi en temps réel du chauffeur et la mise à jour de l'avancement des commandes pour les répartiteurs et l'équipe d'exploitation de votre organisation, même lorsque l'appli est fermée ou inutilisée. La position est collectée tant que vous êtes en ligne et envoyée de façon sécurisée à Nexus.",
         "shareAndContinue": "Autoriser la position et continuer",
         "privacyPolicy": "Politique de confidentialité",
         "permissionNeededTitle": "Accès à la position requis",
@@ -1932,8 +1931,6 @@
     },
     "signIn": {
         "title": "Connexion",
-        "connectedTo": "%{organization} · %{host}",
-        "connectedToHost": "Connecté à %{host}",
         "emailLabel": "E-mail",
         "emailPlaceholder": "vous@entreprise.com",
         "passwordLabel": "Mot de passe",
@@ -1948,7 +1945,6 @@
         "invalidCredentials": "Ces identifiants n'ont pas été reconnus",
         "offline": "Une connexion est nécessaire pour vous connecter",
         "signingIn": "Connexion…",
-        "changeServer": "Se connecter à un autre serveur",
         "emailTitle": "Connexion par e-mail",
         "emailIntro": "Utilisez l'e-mail et le mot de passe fournis par votre organisation.",
         "show": "Afficher",
@@ -2700,7 +2696,7 @@
             "send": "Envoyer",
             "holdHint": "Relâchez pour envoyer. Glissez à gauche pour supprimer. Glissez à droite pour verrouiller et garder les mains libres.",
             "lockedHint": "Enregistrement en cours. Envoyez-le quand vous avez fini, ou supprimez-le.",
-            "noMicrophone": "Navigator ne peut pas utiliser le micro. Autorisez-le dans Réglages pour envoyer des messages vocaux.",
+            "noMicrophone": "Nexus ne peut pas utiliser le micro. Autorisez-le dans Réglages pour envoyer des messages vocaux.",
             "cannotRecord": "L'enregistrement n'a pas pu démarrer. Réessayez.",
             "needsConnection": "Les messages vocaux ont besoin d'une connexion pour être envoyés. Enregistrez-le à nouveau au retour du réseau.",
             "notSent": "Ce message vocal n'a pas pu être envoyé."
@@ -2827,23 +2823,6 @@
         "outstanding": "Vous pouvez commencer sans elles, mais certaines fonctions ne marcheront pas tant que vous ne les aurez pas autorisées.",
         "later": "Plus tard",
         "continue": "Continuer"
-    },
-    "connect": {
-        "title": "Connexion à votre Fleetbase",
-        "intro": "Saisissez l'adresse fournie par votre entreprise. Vous vous connecterez avec votre propre compte à l'écran suivant.",
-        "hostLabel": "Adresse du serveur",
-        "hostHint": "Par exemple fleetbase.votreentreprise.com. https est implicite.",
-        "noKeyNeeded": "Aucune clé API n'est nécessaire. L'appli vérifie elle-même l'adresse, puis vous vous connectez avec vos propres identifiants.",
-        "check": "Vérifier l'adresse",
-        "checkFailed": "Impossible d'utiliser cette adresse",
-        "invalidUrl": "Cela ne ressemble pas à une adresse web. Vérifiez qu'il n'y a pas de faute de frappe.",
-        "insecure": "Cette adresse n'est pas sécurisée (https). Votre mot de passe serait envoyé en clair, ce n'est donc pas autorisé.",
-        "unreachable": "Rien n'a répondu à cette adresse. Vérifiez l'orthographe, et que votre réseau peut y accéder.",
-        "notFleetbase": "Quelque chose a répondu, mais ce n'est pas un serveur Fleetbase.",
-        "verified": "Serveur Fleetbase trouvé",
-        "version": "Version %{version}",
-        "use": "Utiliser ce serveur",
-        "signInNext": "Ensuite, vous vous connecterez avec votre propre e-mail et mot de passe."
     },
     "dispatchMessage": {
         "title": "Message du dispatch",
@@ -4386,7 +4365,7 @@
         "notAllowedBody": "L'optimisation de la tournée depuis l'appli est désactivée pour votre organisation.",
         "engineVroom": "Calculé par l'optimiseur de tournée de votre organisation, sur les distances et temps routiers.",
         "engineBuiltin": "Calculé sur les distances et temps routiers.",
-        "vroomFallback": "L'optimiseur de votre organisation n'était pas disponible : le planificateur de Navigator a été utilisé.",
+        "vroomFallback": "L'optimiseur de votre organisation n'était pas disponible : le planificateur de Nexus a été utilisé.",
         "straightLine": "Estimation à vol d'oiseau. Les distances routières n'étaient pas disponibles, le trajet réel peut différer.",
         "offlineEstimate": "Estimation à vol d'oiseau, calculée sur votre téléphone. Vous pourrez appliquer un nouvel ordre au retour du réseau.",
         "needsSignal": "Pas de réseau. Ceci est une estimation ; l'appliquer nécessite du réseau.",
@@ -4787,13 +4766,8 @@
         "body": "Tournées, commandes et preuves de livraison au même endroit. Ça marche même quand le réseau ne suit pas.",
         "bodyWithOrg": "Tournées, commandes et preuves de livraison pour %{organization}. Ça marche même quand le réseau ne suit pas.",
         "signIn": "Se connecter",
-        "link": "Se connecter au serveur de votre entreprise",
-        "changeServer": "Changer de serveur",
-        "connectedTo": "Connecté à %{host}",
         "getStarted": "Commencer",
-        "alreadyDrive": "Je conduis déjà avec Navigator",
-        "ownServer": "Votre entreprise a son propre serveur ?",
-        "scan": "Scannez son code QR"
+        "alreadyDrive": "Je conduis déjà avec Nexus"
     },
     "reset": {
         "title": "Mot de passe oublié ?",
@@ -4820,47 +4794,6 @@
         "save": "Enregistrer le mot de passe",
         "done": "Mot de passe modifié. Connectez-vous avec le nouveau."
     },
-    "link": {
-        "scanTitle": "Se connecter à votre entreprise",
-        "scanHint": "Scannez le code que votre organisation vous montre",
-        "byHand": "Saisir à la main",
-        "cancel": "Annuler",
-        "codeRead": "Code lu",
-        "linkOpened": "Vous avez ouvert un lien",
-        "confirmTitle": "Connecter Navigator à %{name} ?",
-        "server": "Serveur",
-        "liveUpdates": "Mises à jour en direct",
-        "accessKey": "Clé d'accès",
-        "keyIncluded": "Incluse",
-        "keyMissing": "Manquante",
-        "connect": "Connecter et se connecter",
-        "edit": "Vérifier ou modifier les détails",
-        "warning": "Ne vous connectez que si votre organisation vous l'a fourni. Vous serez déconnecté du serveur actuel.",
-        "checking": "Vérification du serveur…",
-        "found": "Serveur trouvé",
-        "version": "Fleetbase %{version}",
-        "checkAgain": "Vérifier à nouveau",
-        "failed": {
-            "invalid-url": "Ce n'est pas une adresse web",
-            "insecure": "L'adresse doit commencer par https://",
-            "unreachable": "Serveur injoignable",
-            "not-fleetbase": "Cette adresse n'est pas un serveur Fleetbase"
-        },
-        "cameraDenied": "La caméra est désactivée pour Navigator. Saisissez plutôt les détails à la main.",
-        "notALink": "Ce n'est pas un lien Navigator.",
-        "manualTitle": "Connexion manuelle",
-        "manualIntro": "Collez le lien envoyé par votre organisation, ou remplissez les détails vous-même.",
-        "pasteLabel": "Lien de votre organisation",
-        "pasteRead": "Lien lu. Les détails ci-dessous sont remplis.",
-        "advanced": "Avancé : modifier les détails",
-        "serverAddress": "Adresse du serveur",
-        "socketAddress": "Adresse des mises à jour en direct",
-        "port": "Port",
-        "secure": "Mises à jour en direct sécurisées",
-        "secureHint": "Laissez activé sauf indication contraire",
-        "needsKey": "Ajoutez la clé d'accès",
-        "reset": "Revenir au serveur par défaut"
-    },
     "onboarding": {
         "organizationTitle": "Pour qui conduisez-vous aujourd'hui ?",
         "organizationBody": {
@@ -4870,7 +4803,7 @@
         "continueWith": "Continuer avec %{organization}",
         "lastUsed": "Connecté ici",
         "openSettings": "Ouvrir Réglages",
-        "blocked": "C'est désactivé pour Navigator dans les réglages de votre téléphone. Activez-le là-bas.",
+        "blocked": "C'est désactivé pour Nexus dans les réglages de votre téléphone. Activez-le là-bas.",
         "location": {
             "eyebrow": "Avant de passer en ligne",
             "title": "Partagez votre position pendant le travail",
@@ -4982,7 +4915,7 @@
             "other": "%{count} ouverts"
         },
         "drivingFor": "Chauffeur pour",
-        "version": "Navigator %{version}",
+        "version": "Nexus %{version}",
         "connectedTo": "connecté à %{host}",
         "versionLabel": "Version",
         "look": "Apparence",
@@ -5216,8 +5149,8 @@
         "countOf": "%{count} sur %{total}",
         "waiting": "En attente de réseau",
         "denied": {
-            "title": "Navigator ne peut pas utiliser l'appareil photo",
-            "body": "Activez l'appareil photo pour Navigator dans les Réglages, puis revenez ici. Votre progression est conservée.",
+            "title": "Nexus ne peut pas utiliser l'appareil photo",
+            "body": "Activez l'appareil photo pour Nexus dans les Réglages, puis revenez ici. Votre progression est conservée.",
             "openSettings": "Ouvrir les Réglages",
             "useLibrary": "Utiliser la galerie"
         },
@@ -5853,7 +5786,7 @@
             "other": "%{count} paires"
         },
         "onTheRoads": "sur les routes",
-        "engineBuiltin": "Navigator",
+        "engineBuiltin": "Nexus",
         "noSteps": "Ce serveur n'indique pas ses étapes ; la réponse arrive d'un coup.",
         "guessCaps": "PREMIÈRE ESTIMATION · À VOL D'OISEAU",
         "aboutShorter": "environ %{distance} de moins",

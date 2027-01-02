@@ -25,7 +25,6 @@ import { useResolvedScheme } from './settings';
 import { type AuthMethod } from './screens/SignInScreen';
 import { PreAuthFlow } from './onboarding/PreAuthFlow';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
-import type { InstanceLink } from './connection/instanceLink';
 import { DriverShell } from './navigation';
 import { SyncProvider, LocationProvider, type TrackingStatus } from './shell';
 import { BreakDuty } from './shell/BreakDuty';
@@ -36,7 +35,6 @@ import { PushRegistration } from './push/PushRegistration';
 import { SocketProvider, PushContext, type SocketConfig, type PushSubscribe } from './realtime';
 import { navigationRef, flushPendingNavigation } from './navigation/navigationRef';
 import { linking } from './navigation/linking';
-import { hostedPreview } from './preview/hosted';
 import { useActiveOrderCount } from './data';
 import { preloadInitialScreens } from './extensions/app-screen-registry';
 import { IncomingOfferHost } from './offers/IncomingOffer';
@@ -131,7 +129,7 @@ export interface V3AppProps {
      * actually has — see `NavigatorAdapter.isReachable`.
      */
     isConnected?: boolean;
-    /** API host. Required so the single Fleetbase instance can be built. */
+    /** Host do BFF Nexus (obrigatório quando o backend for conectado). */
     host?: string;
     /**
      * SocketCluster connection. Absent, the app runs without realtime — every
@@ -205,23 +203,6 @@ export interface V3AppProps {
     /** Which sign-in a driver sees first. Phone needs `authMethods` to offer it. */
     defaultAuthMethod?: 'phone' | 'password';
     /**
-     * Accepts a verified self-hosted origin. Omit to hide the option entirely —
-     * a managed deployment should not offer to point elsewhere.
-     */
-    onChangeHost?: (host: string) => void;
-    /**
-     * Saves a link to another server (scanned, opened or typed) and reconnects.
-     * Omit to hide linking: a build tied to one deployment should not offer it.
-     */
-    onLinkInstance?: (link: InstanceLink) => void;
-    /** Returns to the server the build shipped with. */
-    onUnlinkInstance?: () => void;
-    /** The linked server's origin, when the app is linked away from its own. */
-    linkedHost?: string;
-    /** A link that arrived from outside the app (the Console's URL). */
-    openedLink?: InstanceLink | null;
-    onOpenedLinkHandled?: () => void;
-    /**
      * False until this driver has been through the first-run steps (organisation,
      * location, notifications). The host remembers it; v3 only asks.
      */
@@ -281,7 +262,7 @@ export function V3App({
     onToggleOnline,
     breakSupported,
     isConnected,
-    host = 'https://api.fleetbase.io',
+    host = '',
     platformToken,
     userToken,
     onUnauthorized,
@@ -299,12 +280,7 @@ export function V3App({
     tracking,
     onSignIn,
     authMethods,
-    defaultAuthMethod = 'phone',
-    onLinkInstance,
-    onUnlinkInstance,
-    linkedHost,
-    openedLink,
-    onOpenedLinkHandled,
+    defaultAuthMethod = 'password',
     onboardingComplete = true,
     onOnboardingComplete,
     onOtpVerified,
@@ -335,9 +311,6 @@ export function V3App({
         },
         [isAuthenticated, driverId, driverIdentity, organizationName, onUnauthorized]
     );
-    // A link opened while a driver is signed in still has to be confirmed: it
-    // replaces the session, so it takes over the screen until answered.
-    const linkWaiting = !!openedLink && !!onLinkInstance;
     const finishOnboarding = React.useCallback(() => onOnboardingComplete?.(), [onOnboardingComplete]);
     return (
         <PortalProvider>
@@ -375,8 +348,8 @@ export function V3App({
                                         <PushRegistration driverId={isAuthenticated ? driverId : undefined} deviceToken={deviceToken} />
                                         <BreakDuty isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
                                             <LocationProvider location={location} tracking={tracking}>
-                                            <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={hostedPreview ? undefined : linking}>
-                                                {isAuthenticated && !linkWaiting ? (
+                                            <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={linking}>
+                                                {isAuthenticated ? (
                                                     onboardingComplete ? (
                                                         <DriverSurface
                                                             organizationName={organizationName}
@@ -401,16 +374,10 @@ export function V3App({
                                                 ) : (
                                                     <PreAuthFlow
                                                         organizationName={organizationName}
-                                                        host={host}
-                                                        linkedHost={linkedHost}
                                                         authMethods={authMethods}
                                                         defaultAuthMethod={defaultAuthMethod}
                                                         onSignIn={onSignIn}
                                                         onOtpVerified={onOtpVerified}
-                                                        onLinkInstance={onLinkInstance}
-                                                        onUnlinkInstance={onUnlinkInstance}
-                                                        openedLink={openedLink}
-                                                        onOpenedLinkHandled={onOpenedLinkHandled}
                                                     />
                                                 )}
                                             </NavigationContainer>
@@ -418,11 +385,11 @@ export function V3App({
                                             <PortalHost name="MainPortal" />
                                             <PortalHost name="BottomSheetPanelPortal" />
                                             {/* A job offered to this driver rises over whatever screen is in front. Last, so it is above the tabs, the toasts and the portals. */}
-                                            {isAuthenticated && !linkWaiting && onboardingComplete ? <IncomingOfferHost driverId={driverId} organizationName={organizationName} /> : null}
+                                            {isAuthenticated && onboardingComplete ? <IncomingOfferHost driverId={driverId} organizationName={organizationName} /> : null}
                                             {/* The Live Activity and the answers given from notifications (design AN). */}
-                                            {isAuthenticated && !linkWaiting && onboardingComplete ? <LiveHost driverId={driverId} host={host} organizationName={organizationName} /> : null}
+                                            {isAuthenticated && onboardingComplete ? <LiveHost driverId={driverId} host={host} organizationName={organizationName} /> : null}
                                             {/* Links into the app and signing back in (design AM). */}
-                                            <SessionHost isAuthenticated={isAuthenticated && !linkWaiting && onboardingComplete} driverId={driverId} />
+                                            <SessionHost isAuthenticated={isAuthenticated && onboardingComplete} driverId={driverId} />
                                             {/* Update required (design AK): over everything once it is needed. */}
                                             <UpdateHost host={host} organizationId={isAuthenticated ? organizationId : undefined} organizationName={organizationName} onSignOut={isAuthenticated ? onSignOut : undefined} />
                                             </LocationProvider>

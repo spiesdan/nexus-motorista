@@ -1,7 +1,7 @@
-// The bundle identifier comes from APP_IDENTIFIER in .env (react-native-config writes
-// tmp.xcconfig before each build), as Android's applicationId does, so a client
-// build sets its identity without committing a project file. This is the default
-// when .env doesn't set it.
-APP_IDENTIFIER = io.fleetbase.navigator
+// Identidade Nexus white-label. APP_NAME/APP_LINK_PREFIX/APP_IDENTIFIER podem ser
+// sobrescritos pelo .env (tmp.xcconfig gerado por react-native-config no build).
+APP_NAME = Nexus Motorista
+APP_IDENTIFIER = br.com.nexus.motorista
+APP_LINK_PREFIX = nexusmotorista
 
 #include? "tmp.xcconfig"

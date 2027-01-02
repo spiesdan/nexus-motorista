@@ -2,8 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Debug sem liberacao de cleartext: network_security_config mantem
+         cleartextTrafficPermitted="false" tambem no build de teste. -->
     <application
-        android:usesCleartextTraffic="true"
         tools:targetApi="28"
         tools:ignore="GoogleAppIndexingWarning"
         android:appComponentFactory="whateverString"

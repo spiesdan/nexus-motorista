@@ -1,0 +1,25 @@
+nexus-motorista
+===============
+
+This repository is a fork of the Fleetbase Navigator application, adapted by
+the Nexus project to work with the Nexus APIs.
+
+Upstream project: Fleetbase Navigator (https://github.com/fleetbase/navigator-app)
+Base version: v3.0.10 (commit b928bfbf44c870980f29a160226705d46b0c1fcd)
+License: GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later),
+see LICENSE.md.
+
+Original copyright and attribution are preserved:
+Copyright (c) Fleetbase Pte Ltd <hello@fleetbase.io> and contributors.
+
+Modifications made by the Nexus project are listed in MODIFICATIONS.md and
+docs/modificacoes-nexus.md. The Corresponding Source of the modified version
+served to users is available in this public repository, at the commit/tag
+matching each published build (no release is published by this base branch).
+
+This fork is not affiliated with, endorsed by, or sponsored by Fleetbase Pte
+Ltd. The Fleetbase name is used only for attribution of the original work and
+does not grant any trademark rights.
+
+Third-party notices are consolidated in THIRD_PARTY_NOTICES and
+docs/licencas.md. Upstream font license texts remain in assets/font-licenses.

@@ -22,7 +22,7 @@
  * questions here would be inventing product.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { YStack } from 'tamagui';
 import { Body, Secondary } from '../ui/Text';
 import { Banner } from '../ui/Banner';
@@ -43,6 +43,10 @@ import { LegalLinks } from './me/LegalLinks';
  */
 const APP_BUG_TYPE = 'software-technical';
 const APP_BUG_CATEGORY = 'bugs';
+
+/** Atribuição legal permitida na UI (única exceção de marca; preservar literal). */
+export const LEGAL_ATTRIBUTION_LINE =
+    'Derivado de Fleetbase/Fleet-Ops (copyright Fleetbase Pte Ltd. e autores), sob AGPL-3.0-or-later; não afiliado nem endossado pela Fleetbase.';
 
 export function HelpScreen({
     driverId,
@@ -173,6 +177,25 @@ export function HelpScreen({
 
             <Section title={t('settings.legal')}>
                 <LegalLinks testID="help-legal" />
+            </Section>
+
+            {/* Atribuição legal: única ocorrência de marca permitida na UI. */}
+            <Section title="Sobre e licenças">
+                <Card gap={space[2]} testID="about-licenses">
+                    <Body fontSize={13} lineHeight={19} tone="secondary" testID="about-attribution">
+                        {LEGAL_ATTRIBUTION_LINE}
+                    </Body>
+                    <Body
+                        fontSize={14}
+                        fontWeight="700"
+                        tone="brand"
+                        onPress={() => void Linking.openURL('https://github.com/spiesdan/nexus-motorista').catch(() => undefined)}
+                        accessibilityRole="link"
+                        testID="about-source-link"
+                    >
+                        Código-fonte (AGPL)
+                    </Body>
+                </Card>
             </Section>
         </Screen>
     );

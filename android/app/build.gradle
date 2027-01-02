@@ -64,6 +64,11 @@ react {
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
     nodeExecutableAndArgs = [resolveNodeExecutable()]
+
+    /* Standalone P5: sem variantes "debuggable" para o bundle, o assembleDebug
+       tambem embute assets/index.android.bundle no APK (instalavel por sideload
+       sem depender do Metro/dev server). */
+    debuggableVariants = []
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
@@ -115,19 +120,19 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
     
-    namespace "io.fleetbase.navigator"
+    namespace "br.com.nexus.motorista"
     defaultConfig {
-        applicationId project.env.get("APP_IDENTIFIER")
+        applicationId project.env.get("APP_IDENTIFIER") ?: "br.com.nexus.motorista"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode project.env.get("ANDROID_VERSION_CODE")?.toInteger() ?: 1
         versionName project.env.get("ANDROID_VERSION_NAME") ?: "1.0.0"
         missingDimensionStrategy 'react-native-camera', 'general' 
         manifestPlaceholders = [
-            appLinkScheme: project.env.get("APP_LINK_PREFIX") ?: "flbnavigator"
+            appLinkScheme: project.env.get("APP_LINK_PREFIX") ?: "nexusmotorista"
         ]
-        resValue "string", "build_config_package", "io.fleetbase.navigator"
-        resValue "string", "app_name", project.env.get("APP_NAME") ?: "Navigator"
+        resValue "string", "build_config_package", "br.com.nexus.motorista"
+        resValue "string", "app_name", project.env.get("APP_NAME") ?: "Nexus Motorista"
         resValue "string", "TRANSISTORSOFT_LICENSE_KEY_ANDROID", project.env.get("TRANSISTORSOFT_LICENSE_KEY_ANDROID") ?: project.env.get("TRANSISTORSOFT_LICENSE_KEY") ?: ""
     }
     signingConfigs {
@@ -143,17 +148,17 @@ android {
             }
             def signingValue = { String key -> project.env.get(key) ?: localProperties.getProperty(key) ?: System.getenv(key) ?: project.findProperty(key) }
 
-            def uploadStoreFile = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE")
-            def uploadStorePassword = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_PASSWORD")
-            def uploadKeyAlias = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_ALIAS")
-            def uploadKeyPassword = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_PASSWORD")
+            def uploadStoreFile = signingValue("ANDROID_NEXUS_UPLOAD_STORE_FILE")
+            def uploadStorePassword = signingValue("ANDROID_NEXUS_UPLOAD_STORE_PASSWORD")
+            def uploadKeyAlias = signingValue("ANDROID_NEXUS_UPLOAD_KEY_ALIAS")
+            def uploadKeyPassword = signingValue("ANDROID_NEXUS_UPLOAD_KEY_PASSWORD")
             def hasReleaseSigning = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
             def isReleaseBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
             // Android Studio's Build > Generate Signed Bundle passes its own keystore (android.injected.signing.*).
             def studioSigning = project.hasProperty("android.injected.signing.store.file")
 
             if (isReleaseBuild && !hasReleaseSigning && !studioSigning) {
-                throw new GradleException("Android release signing requires ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE, _STORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD. Set them in android/local.properties or as environment variables, not in .env (react-native-config compiles .env values into the app binary).")
+                throw new GradleException("Android release signing requires ANDROID_NEXUS_UPLOAD_STORE_FILE, _STORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD. Set them in android/local.properties or as environment variables, not in .env (react-native-config compiles .env values into the app binary).")
             }
 
             if (hasReleaseSigning) {
@@ -163,16 +168,10 @@ android {
                 keyPassword uploadKeyPassword
             }
         }
-        debug {
-            storeFile file('debug.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
-        }
     }
     buildTypes {
         debug {
-            signingConfig signingConfigs.debug
+            // Sem keystore/segredo no repo: o Android usa a assinatura debug gerada pelo Gradle.
         }
         release {
             // Caution! In production, you need to generate your own keystore file.
@@ -240,4 +239,8 @@ tasks.named("clean").configure {
     }
 }
 
-apply plugin: 'com.google.gms.google-services'
+// P5: google-services.json nao vive no repo (entra por secret/variavel no CI quando o dono fornecer FCM).
+// Sem o arquivo, o plugin nao e aplicado e o build debug minimo nao depende de Firebase.
+if (file("google-services.json").exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}

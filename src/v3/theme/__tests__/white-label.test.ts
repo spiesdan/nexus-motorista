@@ -48,7 +48,7 @@ describe('white-label overrides', () => {
     });
 
     it('swaps the brand primary from a preset name', () => {
-        const themes = loadThemes({ NAVIGATOR_BRAND: 'acme' });
+        const themes = loadThemes({ MOTORISTA_BRAND: 'acme' });
         expect(themes.dark.primary).toBe('#0FA36B');
         expect(themes.sunlight.primary).toBe('#00754A');
     });
@@ -59,12 +59,12 @@ describe('white-label overrides', () => {
     });
 
     it('accepts a raw brand hex', () => {
-        const themes = loadThemes({ NAVIGATOR_BRAND_PRIMARY: '#FF00AA' });
+        const themes = loadThemes({ MOTORISTA_BRAND_PRIMARY: '#FF00AA' });
         expect(themes.dark.primary).toBe('#FF00AA');
     });
 
     it('keeps night amber regardless of brand — night vision beats branding', () => {
-        const themes = loadThemes({ NAVIGATOR_BRAND: 'acme', NAVIGATOR_BRAND_PRIMARY: '#FF00AA' });
+        const themes = loadThemes({ MOTORISTA_BRAND: 'acme', MOTORISTA_BRAND_PRIMARY: '#FF00AA' });
         expect(themes.night.primary).toBe('#D98A3D');
     });
 });

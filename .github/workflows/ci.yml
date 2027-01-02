@@ -1,0 +1,831 @@
+# CI P5 nativo — artefatos INSTALAVEIS PARA TESTE (APK sideload; IPA NAO ASSINADO para uso pessoal via xtool).
+# Fora de escopo: App Store Connect/TestFlight, Google Play Console, Programa Apple Developer pago, fichas/prints/revisao de loja, Play App Signing, rollout, tag/release/deploy.
+# iOS e uso pessoal nao comercial (decisao do dono, 02/01/2027): o CI gera IPA NAO ASSINADO; assinatura/instalacao no iPhone
+# e local pelo dono com Apple ID gratuito via xtool (modo password: Apple ID + senha + 2FA, validade 7 dias, re-assinar depois)
+# ou certificado/adhoc proprio. O gate iOS exige apenas XCODE_XIP_URL + XCODE_XIP_SHA256 (Xcode.xip).
+# Sem esses dois, o job iOS falha explicito com BLOQUEADO_INSUMO e nunca fica verde sem IPA.
+# APPLE_API_KEY_*/IOS_TEST_DEVICE_* nao sao exigidos pelo gate (se existirem, entram apenas na redacao dos logs).
+# XCODE_XIP_TOKEN e opcional: com ele e URL https://api.github.com/.../releases/assets/<id>
+# (ou https://github.com/...) o download usa Authorization: Bearer para asset privado do GitHub;
+# sem token ou para bucket publico/pre-assinado, baixa por URL direta https.
+# Xcode.xip e baixado + sha256, cacheado por sha (key: xcode-<sha256>) e removido do runner apos extracao.
+name: CI P5 nativo (Android + iOS xtool)
+
+on:
+    pull_request:
+    workflow_dispatch:
+
+concurrency:
+    group: nexus-motorista-p5-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+env:
+    NODE_VERSION: '22'
+    YARN_VERSION: '3.6.4'
+    HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+    checks:
+        name: Gates (segredo, licenca, marca, JS)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  fetch-depth: 0
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+                  yarn --version
+
+            - name: Secret scan (tree)
+              run: node scripts/check-secrets.mjs
+
+            - name: Secret scan (branch history)
+              run: |
+                  BASE="${{ github.event.pull_request.base.sha || github.event.before }}"
+                  if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+                      BASE=$(git rev-parse HEAD~1)
+                  fi
+                  SECRET_SCAN_RANGE="$BASE..HEAD" node scripts/check-secrets.mjs --history
+
+            - name: Install dependencies (immutable)
+              run: yarn install --immutable
+
+            - name: License / AGPL / identity scan (after install)
+              run: node scripts/check-licenses.mjs
+
+            - name: Brand scan (E1 A/B/C; after install)
+              run: node scripts/check-brand.mjs
+
+            - name: Typecheck (v3)
+              run: yarn typecheck
+
+            - name: Lint
+              run: yarn lint
+
+            - name: Unit tests
+              run: yarn test --ci --runInBand --no-watchman
+
+    android:
+        name: Android assembleDebug
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+                  yarn --version
+
+            - name: Install dependencies (immutable)
+              run: yarn install --immutable
+
+            - name: Prepare public env (no secrets)
+              run: |
+                  echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
+                  cp .env.example .env
+                  echo "ANDROID_VERSION_NAME=ci" >> .env
+                  echo "ANDROID_VERSION_CODE=1" >> .env
+
+            - name: Set up JDK 21
+              uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
+              with:
+                  distribution: temurin
+                  java-version: '21'
+
+            - name: Set up Android SDK
+              uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+              with:
+                  packages: platform-tools
+
+            - name: Install Android SDK components
+              run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+            - name: Cache Gradle
+              uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+              with:
+                  path: |
+                      ~/.gradle/caches
+                      ~/.gradle/wrapper
+                  key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+                  restore-keys: ${{ runner.os }}-gradle-
+
+            - name: Build Android debug APK (no local build; CI only)
+              run: |
+                  chmod +x android/gradlew
+                  mkdir -p ci-out
+                  set -o pipefail
+                  (cd android && ./gradlew assembleDebug --no-daemon --stacktrace) 2>&1 | tee ci-out/android-assembleDebug.log
+
+            - name: Android artifact metadata + poda de manifesto (sha256, badging, merge report)
+              if: success()
+              run: |
+                  SHA="$HEAD_SHA"
+                  APK_SRC=android/app/build/outputs/apk/debug/app-debug.apk
+                  APK_OUT="ci-out/nexus-motorista-android-${SHA}-debug.apk"
+                  cp "$APK_SRC" "$APK_OUT"
+                  test -s "$APK_OUT"
+                  # Checksum com caminho relativo ao diretorio extraido do artifact:
+                  # `sha256sum -c android-apk.sha256` deve passar sem ajuste manual.
+                  (cd ci-out && sha256sum "nexus-motorista-android-${SHA}-debug.apk" > android-apk.sha256 && sha256sum -c android-apk.sha256)
+                  # APK standalone para sideload: JS bundle embutido (sem Metro/dev server).
+                  unzip -l "$APK_OUT" > ci-out/android-apk-contents.txt
+                  BUNDLE_LINE=$(grep -E 'assets/index\.android\.bundle$' ci-out/android-apk-contents.txt || true)
+                  test -n "$BUNDLE_LINE"
+                  BUNDLE_SIZE=$(echo "$BUNDLE_LINE" | awk '{print $1}')
+                  test "${BUNDLE_SIZE:-0}" -gt 0
+                  { echo "android_js_bundle=presente ($BUNDLE_SIZE bytes)"; echo "$BUNDLE_LINE"; } | tee ci-out/android-js-bundle.txt
+                  AAPT=$(ls "$ANDROID_HOME"/build-tools/36.0.0/aapt "$ANDROID_HOME"/build-tools/36.0.0/aapt2 2>/dev/null | head -1)
+                  AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+                  if [ -n "$AAPT" ]; then
+                    "$AAPT" dump badging "$APK_OUT" > ci-out/android-badging.txt 2>&1 || true
+                    grep -E "^package:|uses-permission:|usesCleartextTraffic|debuggable" ci-out/android-badging.txt | head -40 || true
+                  else
+                    echo "aapt/aapt2 nao encontrado em build-tools/36.0.0" > ci-out/android-badging.txt
+                  fi
+                  test -x "$AAPT2"
+                  test -f android/app/build/outputs/logs/manifest-merger-debug-report.txt
+                  cp android/app/build/outputs/logs/manifest-merger-debug-report.txt ci-out/android-manifest-merger-debug-report.txt
+                  "$AAPT2" dump xmltree "$APK_OUT" --file AndroidManifest.xml > ci-out/android-manifest-xmltree.txt
+                  "$AAPT2" dump xmltree "$APK_OUT" --file res/xml/network_security_config.xml > ci-out/android-network-security-config.txt
+                  # Gate P5: permissoes herdadas proibidas nao podem existir no manifesto mesclado.
+                  FORBIDDEN=(
+                    android.permission.ACCESS_BACKGROUND_LOCATION
+                    android.permission.ACCESS_WIFI_STATE
+                    android.permission.ACTIVITY_RECOGNITION
+                    android.permission.FOREGROUND_SERVICE
+                    android.permission.FOREGROUND_SERVICE_LOCATION
+                    android.permission.READ_EXTERNAL_STORAGE
+                    android.permission.WRITE_EXTERNAL_STORAGE
+                    android.permission.RECEIVE_BOOT_COMPLETED
+                    android.permission.RECORD_AUDIO
+                    android.permission.SCHEDULE_EXACT_ALARM
+                    android.permission.SYSTEM_ALERT_WINDOW
+                    android.permission.USE_BIOMETRIC
+                    android.permission.USE_FINGERPRINT
+                    android.permission.VIBRATE
+                    android.permission.WAKE_LOCK
+                    com.google.android.c2dm.permission.RECEIVE
+                    com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE
+                    com.google.android.gms.permission.ACTIVITY_RECOGNITION
+                    com.huawei.hms.permission.ACTIVITY_RECOGNITION
+                    com.huawei.permission.external_app_settings.USE_COMPONENT
+                    oppo.permission.OPPO_COMPONENT_SAFE
+                  )
+                  for perm in "${FORBIDDEN[@]}"; do
+                    if grep -q "name='${perm}'" ci-out/android-badging.txt; then
+                      echo "FAIL poda Android: permissao proibida presente no APK: ${perm}" >&2
+                      exit 1
+                    fi
+                  done
+                  # Permissoes minimas que o app motorista usa devem estar presentes.
+                  for perm in INTERNET ACCESS_NETWORK_STATE ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION CAMERA POST_NOTIFICATIONS; do
+                    if ! grep -q "name='android.permission.${perm}'" ci-out/android-badging.txt; then
+                      echo "FAIL poda Android: permissao minima ausente: ${perm}" >&2
+                      exit 1
+                    fi
+                  done
+                  # Cleartext: atributo ausente no manifesto mesclado e base-config false no network_security_config.
+                  if grep -q 'usesCleartextTraffic' ci-out/android-manifest-xmltree.txt; then
+                    echo "FAIL cleartext: usesCleartextTraffic ainda presente no manifesto mesclado" >&2
+                    grep -n 'usesCleartextTraffic' ci-out/android-manifest-xmltree.txt >&2
+                    exit 1
+                  fi
+                  if grep -q 'cleartextTrafficPermitted' ci-out/android-network-security-config.txt; then
+                    if grep -A2 'cleartextTrafficPermitted' ci-out/android-network-security-config.txt | grep -q '0xffffffff'; then
+                      echo "FAIL cleartext: network_security_config ainda permite cleartext" >&2
+                      exit 1
+                    fi
+                  fi
+                  echo "PODA_ANDROID_OK: 6 permissoes minimas presentes; 21 herdadas ausentes; sem usesCleartextTraffic; network_security_config sem cleartext" | tee ci-out/android-poda-check.txt
+                  # Gate de componentes exportados: alem do MainActivity (launcher), exported=true exige android:permission;
+                  # TSLocationManagerActivity e FcmInstanceIdListenerService devem existir com exported=false.
+                  node scripts/check-android-exported.mjs ci-out/android-manifest-xmltree.txt | tee ci-out/android-exported-check.txt
+                  # Gate E1: bundle Hermes sem URL/mensagem/fluxo legado (UTF-8 + UTF-16LE) e com atribuicao/fonte.
+                  unzip -p "$APK_OUT" assets/index.android.bundle > ci-out/index.android.bundle
+                  node scripts/check-e1-bundle.mjs ci-out/index.android.bundle | tee ci-out/android-e1-bundle-check.txt
+                  rm -f ci-out/index.android.bundle
+
+            - name: Upload Android APK
+              if: success()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: nexus-motorista-android-${{ env.HEAD_SHA }}
+                  path: |
+                      ci-out/nexus-motorista-android-*.apk
+                      ci-out/android-apk.sha256
+                      ci-out/android-badging.txt
+                      ci-out/android-manifest-xmltree.txt
+                      ci-out/android-manifest-merger-debug-report.txt
+                      ci-out/android-network-security-config.txt
+                      ci-out/android-poda-check.txt
+                      ci-out/android-exported-check.txt
+                      ci-out/android-js-bundle.txt
+                      ci-out/android-apk-contents.txt
+                      ci-out/android-e1-bundle-check.txt
+                  retention-days: 7
+
+            - name: Upload Android log
+              if: always()
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: android-build-log
+                  path: ci-out/android-assembleDebug.log
+                  retention-days: 7
+                  if-no-files-found: ignore
+
+    ios_xtool:
+        name: iOS xtool 2.0.0-beta.6 (IPA nao assinado; BLOQUEADO_INSUMO so sem Xcode.xip)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+              with:
+                  fetch-depth: 0
+
+            - name: Setup Node.js 22
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+
+            - name: Enable Corepack and Yarn 3.6.4
+              run: |
+                  corepack enable
+                  corepack prepare yarn@${{ env.YARN_VERSION }} --activate
+                  yarn --version
+
+            - name: Setup Ruby 3.2 and Bundler (CocoaPods >= 1.16)
+              uses: ruby/setup-ruby@a4effe49ee8ee5b8b5091268c473a4628afb5651 # v1.245.0
+              with:
+                  ruby-version: '3.2.2'
+                  bundler-cache: true
+
+            - name: Verify Ruby/CocoaPods constraints
+              run: |
+                  node -e "const g=require('fs').readFileSync('Gemfile','utf8'); if(!/ruby '>= 3\.1'/.test(g)||!/cocoapods', '>= 1\.16'/.test(g)) throw new Error('Gemfile fora do piso P5')"
+                  mkdir -p ci-out
+                  bundle exec pod --version | tee ci-out/constraints.log
+                  bundle exec ruby -v | tee -a ci-out/constraints.log
+
+            - name: Install Swift 6.4.0 toolchain (Linux, pinned tarball)
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y binutils libc6-dev libcurl4-openssl-dev libedit2 libpython3-dev libsqlite3-0 libxml2-dev libncurses-dev z3 pkg-config unzip zlib1g-dev
+                  mkdir -p ci-out
+                  curl -fL --proto '=https' --tlsv1.2 --retry 3 \
+                    "https://download.swift.org/swift-6.4.0-release/ubuntu2404/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE-ubuntu24.04.tar.gz" \
+                    -o /tmp/swift-6.4.0.tar.gz
+                  sha256sum /tmp/swift-6.4.0.tar.gz | tee ci-out/swift-sha256.log
+                  tar -xzf /tmp/swift-6.4.0.tar.gz -C "$HOME"
+                  echo "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin" >> "$GITHUB_PATH"
+                  "$HOME/swift-6.4.0-RELEASE-ubuntu24.04/usr/bin/swift" --version | tee ci-out/swift-version.log
+
+            - name: Publicar swift/bridging no include padrao do clang Linux (C++ interop NitroModules)
+              run: |
+                  set -euo pipefail
+                  mkdir -p ci-out
+                  SWIFT_USR=$(dirname "$(dirname "$(readlink -f "$(command -v swift)")")")
+                  BRIDGING=""
+                  for cand in "$SWIFT_USR/include/swift/bridging" "$SWIFT_USR/lib/swift/include/swift/bridging" "$SWIFT_USR/lib/swift/bridging"; do
+                    if [ -f "$cand" ]; then BRIDGING="$cand"; break; fi
+                  done
+                  if [ -z "$BRIDGING" ]; then
+                    echo "swift_bridging=ausente (procurado em $SWIFT_USR/include/swift, $SWIFT_USR/lib/swift/include/swift, $SWIFT_USR/lib/swift)" | tee ci-out/swift-bridging.log
+                    exit 1
+                  fi
+                  # Toolchain OSS da Swift nao inclui <toolchain>/usr/include no search path padrao do clang;
+                  # sem <swift/bridging> o macro SWIFT_COMPUTED_PROPERTY fica vazio e o Swift nao ve
+                  # os getters C++ (data/size/isOwner) do NitroModules como propriedades.
+                  sudo mkdir -p /usr/local/include/swift
+                  sudo cp -f "$BRIDGING" /usr/local/include/swift/bridging
+                  BRIDGING_DIR=$(dirname "$BRIDGING")
+                  if [ -f "$BRIDGING_DIR/bridging.modulemap" ]; then
+                    sudo cp -f "$BRIDGING_DIR/bridging.modulemap" /usr/local/include/swift/bridging.modulemap
+                  fi
+                  # O swift-frontend compila com -sdk iPhoneOS27.3.sdk (sysroot iOS), onde /usr/local/include
+                  # do host nao entra. Publica num dir dedicado e passa via HEADER_SEARCH_PATHS dos pods
+                  # (Podfile le SWIFT_BRIDGING_INCLUDE), virando -Xcc -I no Swift e -I no C++.
+                  BRIDGING_INC="$RUNNER_TEMP/swift-bridging-include"
+                  mkdir -p "$BRIDGING_INC/swift"
+                  cp -f "$BRIDGING" "$BRIDGING_INC/swift/bridging"
+                  if [ -f "$BRIDGING_DIR/bridging.modulemap" ]; then
+                    cp -f "$BRIDGING_DIR/bridging.modulemap" "$BRIDGING_INC/swift/bridging.modulemap"
+                  fi
+                  echo "SWIFT_BRIDGING_INCLUDE=$BRIDGING_INC" >> "$GITHUB_ENV"
+                  CLANGXX=$(command -v clang++ || true)
+                  [ -n "$CLANGXX" ] || CLANGXX="$SWIFT_USR/bin/clang++"
+                  printf '#include <swift/bridging>\nSWIFT_COMPUTED_PROPERTY\n' > /tmp/swift-bridging-probe.cpp
+                  EXPANDED=$("$CLANGXX" -x c++ -std=c++20 -E /tmp/swift-bridging-probe.cpp)
+                  if ! printf '%s' "$EXPANDED" | grep -q 'import_computed_property'; then
+                    echo "swift_bridging=macro_vazio (clang=$CLANGXX; header copiado mas atributo nao expandiu)" | tee ci-out/swift-bridging.log
+                    exit 1
+                  fi
+                  {
+                    echo "swift_bridging=ok (origem=$BRIDGING; destino=/usr/local/include/swift/bridging; include_pods=$BRIDGING_INC; clang=$CLANGXX)"
+                    echo "swift_bridging_macro=import_computed_property (SWIFT_COMPUTED_PROPERTY expande; NitroModules ArrayBuffer.data/size/isOwner)"
+                    "$CLANGXX" -x c++ -E -v /dev/null 2>&1 | sed -n '/#include <...> search starts here:/,/End of search list./p' || true
+                  } | tee ci-out/swift-bridging.log
+
+            - name: Install usbmuxd / libimobiledevice tools
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y usbmuxd libimobiledevice-utils
+
+            - name: Install xtool 2.0.0-beta.6 (pinned AppImage, no FUSE)
+              run: |
+                  mkdir -p ci-out
+                  curl -fL --proto '=https' --tlsv1.2 --retry 3 \
+                    "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.6/xtool-x86_64.AppImage" \
+                    -o /tmp/xtool.AppImage
+                  chmod +x /tmp/xtool.AppImage
+                  echo "3a722e288c298378ca796495f5a50a27f0dc2f39690935d019073b5125a76f39  /tmp/xtool.AppImage" | sha256sum -c - | tee ci-out/xtool-sha256.log
+                  (cd /tmp && /tmp/xtool.AppImage --appimage-extract >/dev/null)
+                  /tmp/squashfs-root/AppRun --help > ci-out/xtool-help.log 2>&1 || true
+                  head -40 ci-out/xtool-help.log
+                  swift --version | tee ci-out/swift-version.log
+
+            - name: Install JS dependencies (immutable)
+              run: |
+                  yarn install --immutable
+                  cp .env.example .env
+
+            - name: Usar bash como /bin/sh (scripts CocoaPods/RN usam bashisms; Ubuntu /bin/sh=dash)
+              run: |
+                  mkdir -p ci-out
+                  sudo ln -sf /bin/bash /bin/sh
+                  /bin/sh -c 'set -euo pipefail; source /dev/null; echo "sh_bash_ok bash=$BASH_VERSION pipefail=1 source=1"' | tee ci-out/sh-bash.log
+                  { echo "sh_target=$(readlink -f /bin/sh)"; echo "sh_version=$(/bin/sh --version | head -1)"; } | tee -a ci-out/sh-bash.log
+
+            - name: Shim de preflight xcodebuild -version (NAO compila; so destrava check_minimum_required_xcode do pod install)
+              run: |
+                  mkdir -p ci-out "$RUNNER_TEMP/xcodebuild-shim"
+                  cat > "$RUNNER_TEMP/xcodebuild-shim/xcodebuild" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # SHIM DE PREFLIGHT, NAO E TOOLCHAIN: ReactNativePodsUtils.check_minimum_required_xcode
+                  # chama `xcodebuild -version` durante o pod install; no Linux nao existe xcodebuild.
+                  # Qualquer outra invocacao falha de proposito: isto NAO compila nada.
+                  if [ "$#" -eq 1 ] && [ "$1" = "-version" ]; then
+                    echo "Xcode 16.4"
+                    echo "Build version 16F6"
+                    exit 0
+                  fi
+                  echo "xcodebuild-shim(preflight): invocacao nao suportada: $* -- compilacao exige Xcode/xcodebuild real (BLOQUEADO_INSUMO)" >&2
+                  exit 127
+                  SHIM
+                  cat > "$RUNNER_TEMP/xcodebuild-shim/command" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # SHIM DE PREFLIGHT (NAO e toolchain): RN 0.86.3 utils.rb:110 chama backtick
+                  # `command -v ccache`; no Ruby 3.2 do runner o backtick executa argv sem shell
+                  # e `command` e builtin. Responde apenas -v ccache como ausente (exit 1).
+                  if [ "$#" -eq 2 ] && [ "$1" = "-v" ] && [ "$2" = "ccache" ]; then
+                    exit 1
+                  fi
+                  echo "command-shim(preflight): invocacao nao suportada: $*" >&2
+                  exit 127
+                  SHIM
+                  chmod +x "$RUNNER_TEMP/xcodebuild-shim/xcodebuild" "$RUNNER_TEMP/xcodebuild-shim/command"
+                  echo "$RUNNER_TEMP/xcodebuild-shim" >> "$GITHUB_PATH"
+                  {
+                    echo "xcodebuild_shim=preflight-apenas (responde -version com Xcode 16.4/Build 16F6 para o check_minimum_required_xcode >=16.1 do RN 0.86.3; NAO compila; demais args exit 127)"
+                    echo "command_shim=preflight-apenas (responde -v ccache como ausente; NAO e toolchain)"
+                    echo "xcodebuild_shim_dir=$RUNNER_TEMP/xcodebuild-shim"
+                    PATH="$RUNNER_TEMP/xcodebuild-shim:$PATH" xcodebuild -version
+                    PATH="$RUNNER_TEMP/xcodebuild-shim:$PATH" command -v ccache; echo "command_v_ccache_rc=$?"
+                  } | tee ci-out/xcodebuild-shim.log
+
+            - name: CocoaPods install on Linux (measured spike; falha e' registrada, nao mascara insumos)
+              run: |
+                  mkdir -p ci-out
+                  : > ci-out/ios-xtool-status.log
+                  set +e
+                  (cd ios && BUNDLE_GEMFILE=../Gemfile RCT_NEW_ARCH_ENABLED=1 bundle exec pod install) > ci-out/ios-pod-install.log 2>&1
+                  POD_RC=$?
+                  tail -25 ci-out/ios-pod-install.log
+                  echo "pod_install_rc=$POD_RC" | tee -a ci-out/ios-xtool-status.log
+                  echo "pod_install_com_xcodebuild_shim=preflight-apenas (nao compila)" | tee -a ci-out/ios-xtool-status.log
+                  if [ "$POD_RC" != "0" ]; then
+                    echo "::warning::POD_INSTALL_FALHOU rc=$POD_RC (ver artifact ios-xtool-logs/ios-pod-install.log)"
+                  fi
+                  exit 0
+
+            - name: Normalizar .pbxproj do CocoaPods (token Project -> visibilidade padrao; compat xtool XcodeProj 9.17.6)
+              run: |
+                  mkdir -p ci-out
+                  POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
+                  if [ "${POD_RC:-1}" != "0" ]; then
+                    echo "pods_pbxproj_normalize=skipped (pod_install_rc=${POD_RC:-unknown})" | tee ci-out/ios-pods-pbxproj-normalize.log
+                    exit 0
+                  fi
+                  # CocoaPods 1.17 grava ATTRIBUTES = (Project, ) em headers de pods sem framework/umbrella;
+                  # o XcodeProj 9.17.6 do xtool 2.0.0-beta.6 nao aceita o token Project. Remover Project
+                  # preserva a visibilidade padrao de header; tokens desconhecidos falham explicito.
+                  bundle exec ruby scripts/normalize-pods-pbxproj.rb ios | tee ci-out/ios-pods-pbxproj-normalize.log
+                  # Hermes: o podspec aponta HERMES_CLI_PATH para hermesc/osx-bin/hermesc (Mach-O universal);
+                  # no runner Linux o binario valido do mesmo pacote e hermesc/linux64-bin/hermesc (ELF).
+                  HERMES_XCCONFIGS=$(grep -rl "hermesc/osx-bin/hermesc" "ios/Pods/Target Support Files" --include='*.xcconfig' 2>/dev/null | wc -l | tr -d ' ')
+                  if [ "$HERMES_XCCONFIGS" != "0" ]; then
+                    find "ios/Pods/Target Support Files" -name '*.xcconfig' -exec sed -i 's#hermesc/osx-bin/hermesc#hermesc/linux64-bin/hermesc#g' {} +
+                  fi
+                  HERMES_LINUX=$(grep -rl "hermesc/linux64-bin/hermesc" "ios/Pods/Target Support Files" --include='*.xcconfig' 2>/dev/null | wc -l | tr -d ' ')
+                  echo "hermes_cli_path_linux=ok (xcconfig_osx=$HERMES_XCCONFIGS, xcconfig_linux=$HERMES_LINUX)" | tee -a ci-out/ios-pods-pbxproj-normalize.log
+                  test "$HERMES_LINUX" -ge 1
+
+            - name: Detectar presenca de XCODE_XIP_URL + XCODE_XIP_SHA256 (sem ecoar valores)
+              id: xip_cfg
+              env:
+                  XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  XCODE_XIP_TOKEN: ${{ secrets.XCODE_XIP_TOKEN }}
+              run: |
+                  if [ -n "$XCODE_XIP_URL" ] && [ -n "$XCODE_XIP_SHA256" ]; then
+                    echo "ok=1" >> "$GITHUB_OUTPUT"
+                    echo "sha256=$XCODE_XIP_SHA256" >> "$GITHUB_OUTPUT"
+                    echo "xcode_xip_cfg=completo (URL+SHA256 presentes; valores nao ecoados)"
+                  else
+                    echo "ok=0" >> "$GITHUB_OUTPUT"
+                    echo "xcode_xip_cfg=incompleto (ao menos um de XCODE_XIP_URL/XCODE_XIP_SHA256 ausente)"
+                  fi
+                  case "$XCODE_XIP_URL" in
+                    https://api.github.com/*) TIPO_URL=github_api_asset ;;
+                    https://github.com/*) TIPO_URL=github_release ;;
+                    https://*) TIPO_URL=https_direto ;;
+                    '') TIPO_URL=ausente ;;
+                    *) TIPO_URL=invalido ;;
+                  esac
+                  TOKEN_STATUS=$([ -n "$XCODE_XIP_TOKEN" ] && echo presente || echo ausente)
+                  echo "token_secret=$TOKEN_STATUS" >> "$GITHUB_OUTPUT"
+                  {
+                    echo "xcode_xip_url_tipo=$TIPO_URL"
+                    echo "xcode_xip_token_secret=$TOKEN_STATUS"
+                  } | tee -a ci-out/ios-xtool-status.log
+
+            - name: Cache Xcode.xip (somente com XCODE_XIP_URL + XCODE_XIP_SHA256)
+              id: xcode_cache
+              if: steps.xip_cfg.outputs.ok == '1'
+              uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+              with:
+                  path: ${{ runner.temp }}/xcode-cache/Xcode.xip
+                  key: xcode-${{ steps.xip_cfg.outputs.sha256 }}
+                  restore-keys: ''
+
+            - name: Baixar e verificar Xcode.xip (URL privada + sha256; segredo nunca em log)
+              if: steps.xip_cfg.outputs.ok == '1' && steps.xcode_cache.outputs.cache-hit != 'true'
+              env:
+                  XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  XCODE_XIP_TOKEN: ${{ secrets.XCODE_XIP_TOKEN }}
+              run: |
+                  set -euo pipefail
+                  mkdir -p ci-out "$RUNNER_TEMP/xcode-cache" "$RUNNER_TEMP/private"
+                  chmod 700 "$RUNNER_TEMP/xcode-cache" "$RUNNER_TEMP/private"
+                  # URL e token (quando GitHub) vao por stdin (-K -) para nao aparecerem em argv; https obrigatorio.
+                  # Token so e enviado a hosts GitHub (api.github.com/github.com); URL direta publica/pre-assinada nao recebe token.
+                  case "$XCODE_XIP_URL" in
+                    https://api.github.com/*|https://github.com/*) URL_GITHUB=1 ;;
+                    *) URL_GITHUB=0 ;;
+                  esac
+                  if [ -n "${XCODE_XIP_TOKEN:-}" ] && [ "$URL_GITHUB" = "1" ]; then
+                    {
+                      printf 'header = "Authorization: Bearer %s"\n' "$XCODE_XIP_TOKEN"
+                      printf 'header = "Accept: application/octet-stream"\n'
+                      printf 'url = "%s"\n' "$XCODE_XIP_URL"
+                    } | curl -fL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -K - -o "$RUNNER_TEMP/private/Xcode.xip"
+                  else
+                    printf 'url = "%s"\n' "$XCODE_XIP_URL" | curl -fL --proto '=https' --tlsv1.2 --retry 3 --retry-delay 5 -K - -o "$RUNNER_TEMP/private/Xcode.xip"
+                  fi
+                  echo "${XCODE_XIP_SHA256}  $RUNNER_TEMP/private/Xcode.xip" | sha256sum -c - > ci-out/xcode-xip-sha256.log
+                  cat ci-out/xcode-xip-sha256.log
+                  mv "$RUNNER_TEMP/private/Xcode.xip" "$RUNNER_TEMP/xcode-cache/Xcode.xip"
+                  chmod 600 "$RUNNER_TEMP/xcode-cache/Xcode.xip"
+                  echo "xcode_xip_download=ok (sha256 conferido; url/token nao ecoados)" | tee -a ci-out/ios-xtool-status.log
+
+            - name: Verificar Xcode.xip e registrar BLOQUEADO_INSUMO (sem exigir Apple/UDID)
+              id: insumos
+              env:
+                  XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+              run: |
+                  mkdir -p ci-out
+                  {
+                    echo "xtool_pin=2.0.0-beta.6"
+                    echo "xtool_sha256=3a722e288c298378ca796495f5a50a27f0dc2f39690935d019073b5125a76f39"
+                    echo "swift_toolchain=6.4.0"
+                    # versoes lidas do log do step sem segredos; nenhum script de dependencia roda com secrets no env
+                    echo "ruby=$(sed -n '2p' ci-out/constraints.log)"
+                    echo "cocoapods=$(sed -n '1p' ci-out/constraints.log)"
+                    echo "xcode_xip_url_secret=$([ -n "$XCODE_XIP_URL" ] && echo presente || echo ausente)"
+                    echo "xcode_xip_sha256_secret=$([ -n "$XCODE_XIP_SHA256" ] && echo presente || echo ausente)"
+                    echo "xcode_xip_token_secret=${{ steps.xip_cfg.outputs.token_secret }}"
+                    echo "xcode_xip_cache_hit=${{ steps.xcode_cache.outputs.cache-hit }}"
+                    echo "ios_distribuicao=uso_pessoal_nao_comercial (IPA nao assinado; assinatura/instalacao local pelo dono; sem App Store/TestFlight/Programa pago)"
+                    echo "apple_secrets_exigidos=nenhum (Apple API key/UDID nao sao gate)"
+                  } | tee -a ci-out/ios-xtool-status.log
+                  POD_RC=$(grep -oE 'pod_install_rc=[0-9]+' ci-out/ios-xtool-status.log | tail -1 | cut -d= -f2)
+                  echo "pod_install_rc=${POD_RC:-unknown}" | tee -a ci-out/ios-xtool-status.log
+                  if [ "${POD_RC:-1}" != "0" ]; then
+                    echo "BLOQUEADO_INSUMO: pod install falhou no Linux mesmo com o shim de preflight xcodebuild -version (ver ios-pod-install.log); IPA nao assinado nao gerado; job vermelho." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: falta Xcode.xip do dono (XCODE_XIP_URL + XCODE_XIP_SHA256)" | tee -a ci-out/ios-xtool-status.log
+                    exit 1
+                  fi
+                  FALTA=""
+                  [ -z "$XCODE_XIP_URL" ] && FALTA="$FALTA XCODE_XIP_URL"
+                  [ -z "$XCODE_XIP_SHA256" ] && FALTA="$FALTA XCODE_XIP_SHA256"
+                  if [ -n "$FALTA" ]; then
+                    echo "insumos_ok=0" >> "$GITHUB_OUTPUT"
+                    echo "BLOQUEADO_INSUMO: faltam insumos do dono:$FALTA; pod install concluiu (pod_install_rc=0) com xcodebuild_shim=preflight-apenas (NAO compila); IPA nao assinado NAO gerado; job vermelho de proposito, nunca verde sem IPA." | tee -a ci-out/ios-xtool-status.log
+                    echo "BLOQUEADO_INSUMO: falta Xcode.xip do dono (XCODE_XIP_URL + XCODE_XIP_SHA256)" | tee -a ci-out/ios-xtool-status.log
+                    exit 1
+                  fi
+                  echo "insumos_ok=1" >> "$GITHUB_OUTPUT"
+                  echo "insumos_ok=1 (XCODE_XIP_URL + XCODE_XIP_SHA256 presentes; build do IPA nao assinado roda no proximo passo)" | tee -a ci-out/ios-xtool-status.log
+
+            - name: Shims de ferramentas Apple ausentes no xtool Linux (copypng + ditto + codesign)
+              run: |
+                  mkdir -p ci-out "$RUNNER_TEMP/xtool-tools"
+                  : > ci-out/copypng-shim.log
+                  : > ci-out/ditto-shim.log
+                  : > ci-out/codesign-shim.log
+                  cat > "$RUNNER_TEMP/xtool-tools/copypng" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # copypng da Apple nao existe no xtool Linux: a tarefa CopyPNGFile tenta spawnar
+                  # 'copypng' e falha com ENOENT. Este shim valida a assinatura PNG e copia os bytes
+                  # identicos; opcoes (-compress, -strip-PNG-text, ...) sao aceitas e ignoradas.
+                  set -euo pipefail
+                  pos=()
+                  for arg in "$@"; do
+                    case "$arg" in
+                      -*) ;;
+                      *) pos+=("$arg") ;;
+                    esac
+                  done
+                  if [ "${#pos[@]}" -ne 2 ]; then
+                    echo "copypng(shim): esperado [opcoes] entrada.png saida.png; recebido ${#pos[@]} posicionais" >&2
+                    exit 2
+                  fi
+                  input="${pos[0]}"
+                  output="${pos[1]}"
+                  if [ ! -f "$input" ]; then
+                    echo "copypng(shim): entrada inexistente: $input" >&2
+                    exit 1
+                  fi
+                  magic=$(head -c 8 "$input" | od -An -tx1 | tr -d ' \n')
+                  if [ "$magic" != "89504e470d0a1a0a" ]; then
+                    echo "copypng(shim): entrada nao e PNG: $input" >&2
+                    exit 1
+                  fi
+                  mkdir -p "$(dirname "$output")"
+                  cp -f -- "$input" "$output"
+                  if [ -n "${COPYPNG_SHIM_LOG:-}" ]; then
+                    echo "copypng_shim ok in=$input out=$output" >> "$COPYPNG_SHIM_LOG"
+                  fi
+                  SHIM
+                  cat > "$RUNNER_TEMP/xtool-tools/ditto" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # ditto do macOS nao existe no Linux; scripts de pods (ex. Copy generated compatibility
+                  # header do PromisesSwift) chamam ditto sem set -e: falha silenciosa deixa o modulemap
+                  # so com o submodule Swift. Este shim copia arquivo ou diretorio (como cp -a).
+                  set -euo pipefail
+                  pos=()
+                  for arg in "$@"; do
+                    case "$arg" in
+                      --*) ;;
+                      -*) ;;
+                      *) pos+=("$arg") ;;
+                    esac
+                  done
+                  if [ "${#pos[@]}" -ne 2 ]; then
+                    echo "ditto(shim): esperado [opcoes] origem destino; recebido ${#pos[@]} posicionais" >&2
+                    exit 2
+                  fi
+                  src="${pos[0]}"
+                  dst="${pos[1]}"
+                  if [ ! -e "$src" ]; then
+                    echo "ditto(shim): origem inexistente: $src" >&2
+                    exit 1
+                  fi
+                  if [ -d "$src" ]; then
+                    mkdir -p "$dst"
+                    cp -a -- "$src"/. "$dst"/
+                  elif [ -d "$dst" ]; then
+                    cp -f -- "$src" "$dst/$(basename "$src")"
+                  else
+                    mkdir -p "$(dirname "$dst")"
+                    cp -f -- "$src" "$dst"
+                  fi
+                  if [ -n "${DITTO_SHIM_LOG:-}" ]; then
+                    echo "ditto_shim ok src=$src dst=$dst" >> "$DITTO_SHIM_LOG"
+                  fi
+                  SHIM
+                  cat > "$RUNNER_TEMP/xtool-tools/codesign" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # /usr/bin/codesign (caminho absoluto do macOS) nao existe no xtool Linux: o
+                  # Pods-NavigatorApp-frameworks.sh gerado pelo CocoaPods o chama para assinar
+                  # ad-hoc os frameworks embutidos. O xtool tem codesign emulado no processo de
+                  # build (emulado via _emulate, com XTL_LOOPBACK_PATH no ambiente); este wrapper
+                  # em /usr/bin/codesign repassa para ele. Fora do build (sem XTL_LOOPBACK_PATH),
+                  # o IPA e nao assinado de proposito: registra e sai sem assinar.
+                  set -euo pipefail
+                  if [ -n "${CODESIGN_SHIM_LOG:-}" ]; then
+                    echo "codesign_shim args=$*" >> "$CODESIGN_SHIM_LOG"
+                  fi
+                  if [ -n "${XTL_LOOPBACK_PATH:-}" ]; then
+                    exec "$XTL_LOOPBACK_PATH" _emulate codesign "$@"
+                  fi
+                  echo "codesign(shim): fora do build do xtool (sem XTL_LOOPBACK_PATH); nao assina (IPA nao assinado por desenho)" >&2
+                  exit 0
+                  SHIM
+                  chmod +x "$RUNNER_TEMP/xtool-tools/copypng" "$RUNNER_TEMP/xtool-tools/ditto" "$RUNNER_TEMP/xtool-tools/codesign"
+                  echo "$RUNNER_TEMP/xtool-tools" >> "$GITHUB_PATH"
+                  if [ -e /usr/bin/codesign ] || [ -L /usr/bin/codesign ]; then
+                    echo "codesign_path_inesperado=/usr/bin/codesign ja existe no runner" >&2
+                    exit 1
+                  fi
+                  sudo install -m 0755 "$RUNNER_TEMP/xtool-tools/codesign" /usr/bin/codesign
+                  test -x /usr/bin/codesign
+                  # Autoteste com PNG 1x1 valido e opcoes reais dos tools.
+                  python3 - <<'PY2'
+                  import base64, pathlib
+                  png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+                  pathlib.Path('ci-out/copypng-selftest-in.png').write_bytes(png)
+                  PY2
+                  COPYPNG_SHIM_LOG="$PWD/ci-out/copypng-shim.log" "$RUNNER_TEMP/xtool-tools/copypng" -compress -strip-PNG-text ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png
+                  cmp ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png
+                  DITTO_SHIM_LOG="$PWD/ci-out/ditto-shim.log" "$RUNNER_TEMP/xtool-tools/ditto" --norsrc -V ci-out/copypng-selftest-in.png ci-out/ditto-selftest/sub/out.png
+                  cmp ci-out/copypng-selftest-in.png ci-out/ditto-selftest/sub/out.png
+                  rm -rf ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png ci-out/ditto-selftest
+                  echo "copypng_shim=ok (path=$RUNNER_TEMP/xtool-tools/copypng; which=$(PATH="$RUNNER_TEMP/xtool-tools:$PATH" command -v copypng); copia bytes identicos; opcoes ignoradas)" | tee -a ci-out/copypng-shim.log
+                  echo "ditto_shim=ok (path=$RUNNER_TEMP/xtool-tools/ditto; which=$(PATH="$RUNNER_TEMP/xtool-tools:$PATH" command -v ditto); copia arquivo/diretorio; opcoes ignoradas)" | tee -a ci-out/ditto-shim.log
+                  echo "codesign_shim=ok (path=/usr/bin/codesign; wrapper delegando a xtool _emulate codesign quando XTL_LOOPBACK_PATH existe; fora do build nao assina)" | tee -a ci-out/codesign-shim.log
+
+            - name: Build do IPA NAO ASSINADO com xtool (uso pessoal nao comercial; sem --sign; sem lojas)
+              if: steps.insumos.outputs.insumos_ok == '1'
+              env:
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+              run: |
+                  set -euo pipefail
+                  mkdir -p ci-out "$RUNNER_TEMP/private"
+                  chmod 700 "$RUNNER_TEMP/private"
+                  test -f "$RUNNER_TEMP/xcode-cache/Xcode.xip"
+                  cp "$RUNNER_TEMP/xcode-cache/Xcode.xip" "$RUNNER_TEMP/private/Xcode.xip"
+                  chmod 600 "$RUNNER_TEMP/private/Xcode.xip"
+                  echo "${XCODE_XIP_SHA256}  $RUNNER_TEMP/private/Xcode.xip" | sha256sum -c - > ci-out/xcode-xip-sha256.log
+                  cat ci-out/xcode-xip-sha256.log
+                  XTOOL=/tmp/squashfs-root/AppRun
+                  "$XTOOL" xcode install "$RUNNER_TEMP/private/Xcode.xip" > ci-out/ios-xcode-install.log 2>&1
+                  rm -f "$RUNNER_TEMP/private/Xcode.xip"
+                  echo "xcode_xip_removido_apos_install=ok" | tee -a ci-out/ios-xtool-status.log
+                  "$XTOOL" xcode status | tee -a ci-out/ios-xtool-status.log
+                  echo "xtool_xcode=installed" | tee -a ci-out/ios-xtool-status.log
+                  # 2.0.0-beta.6: `dev build` tem --ipa e --configuration (debug|release); --sign e opcional.
+                  # Sem --sign: gera IPA NAO ASSINADO. A assinatura/instalacao e local pelo dono:
+                  # Apple ID gratuito via xtool auth login --mode password (+2FA, validade 7 dias, re-assinar)
+                  # ou certificado/adhoc proprio do dono. Sem App Store Connect/TestFlight/Programa pago.
+                  echo "ios_build_mode=nao_assinado (--ipa --configuration release; sem --sign; sem Apple API key/UDID)" | tee -a ci-out/ios-xtool-status.log
+                  # copypng da Apple nao existe no Linux; o shim em PATH cobre CopyPNGFile e registra chamadas.
+                  export PATH="$RUNNER_TEMP/xtool-tools:$PATH"
+                  export COPYPNG_SHIM_LOG="$PWD/ci-out/copypng-shim.log"
+                  export DITTO_SHIM_LOG="$PWD/ci-out/ditto-shim.log"
+                  export CODESIGN_SHIM_LOG="$PWD/ci-out/codesign-shim.log"
+                  test -x "$RUNNER_TEMP/xtool-tools/copypng"
+                  test -x "$RUNNER_TEMP/xtool-tools/ditto"
+                  test -x /usr/bin/codesign
+                  BUILD_MARKER="$RUNNER_TEMP/ios-build-start.marker"
+                  : > "$BUILD_MARKER"
+                  set +e
+                  ( cd ios && "$XTOOL" dev build --ipa --configuration release ) 2>&1 | tee ci-out/ios-xtool-build.log
+                  BUILD_RC=${PIPESTATUS[0]}
+                  set -e
+                  if [ "$BUILD_RC" != "0" ]; then
+                    echo "ios_build_rc=$BUILD_RC; retry verbose para diagnostico (o build normal do xtool omite saida de tarefas)" | tee -a ci-out/ios-xtool-status.log
+                    ( cd ios && "$XTOOL" dev build --ipa --configuration release --verbose ) > ci-out/ios-xtool-build-verbose.log 2>&1 || true
+                    {
+                      grep -aE "Kind\.error|error:|Error:|failed|Failed|taskOutput|not found|No such|undefined|Exec format" ci-out/ios-xtool-build-verbose.log | tail -250 || true
+                      echo "--- tail verbose ---"
+                      tail -80 ci-out/ios-xtool-build-verbose.log || true
+                    } | cut -c1-12000 > ci-out/ios-xtool-build-diagnostico.log
+                    rm -f ci-out/ios-xtool-build-verbose.log
+                    echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true) codesign_shim_calls=$(grep -c '^codesign_shim ' ci-out/codesign-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
+                    exit "$BUILD_RC"
+                  fi
+                  echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true) codesign_shim_calls=$(grep -c '^codesign_shim ' ci-out/codesign-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
+                  # O IPA e mais antigo que o ultimo append em ios-xtool-status.log; usa marcador criado
+                  # antes do build (nao o status.log) para nao depender de mtime posterior.
+                  IPA=$(find ios -name '*.ipa' -type f -newer "$BUILD_MARKER" | head -1)
+                  if [ -z "$IPA" ]; then
+                    echo "ipa_nao_encontrado_apos_build=1 (marker=$BUILD_MARKER)" | tee -a ci-out/ios-xtool-status.log
+                    find ios -name '*.ipa' -type f -exec ls -la {} + 2>/dev/null | tee -a ci-out/ios-xtool-status.log || true
+                    exit 1
+                  fi
+                  echo "ipa_path=$IPA" | tee -a ci-out/ios-xtool-status.log
+                  SHA="$HEAD_SHA"
+                  cp "$IPA" "ci-out/nexus-motorista-ios-${SHA}-unsigned.ipa"
+                  test -s "ci-out/nexus-motorista-ios-${SHA}-unsigned.ipa"
+                  # basename relativo ao diretorio extraido do artifact: sha256sum -c ios-ipa.sha256 passa sem ajuste
+                  (cd ci-out && sha256sum "nexus-motorista-ios-${SHA}-unsigned.ipa" > ios-ipa.sha256 && sha256sum -c ios-ipa.sha256)
+                  echo "ipa_sha256=$(cut -d' ' -f1 ci-out/ios-ipa.sha256)" | tee -a ci-out/ios-xtool-status.log
+                  echo "ipa_assinado=nao (uso pessoal nao comercial; assinar/instalar localmente com Apple ID gratuito via xtool --mode password ou certificado/adhoc do dono)" | tee -a ci-out/ios-xtool-status.log
+
+            - name: Upload IPA NAO ASSINADO (artefato de teste pessoal; sem loja)
+              if: steps.insumos.outputs.insumos_ok == '1'
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: nexus-motorista-ios-${{ env.HEAD_SHA }}
+                  path: |
+                      ci-out/nexus-motorista-ios-*.ipa
+                      ci-out/ios-ipa.sha256
+                      ci-out/xcode-xip-sha256.log
+                  retention-days: 7
+                  if-no-files-found: ignore
+
+            - name: Redigir segredos dos logs iOS antes do upload (artifact nao e mascarado pelo runner)
+              id: redacao
+              if: always()
+              env:
+                  # XIP e obrigatorio/opcional; Apple/UDID nao sao gate, mas se cadastrados tambem sao redigidos
+                  XCODE_XIP_URL: ${{ secrets.XCODE_XIP_URL }}
+                  XCODE_XIP_SHA256: ${{ secrets.XCODE_XIP_SHA256 }}
+                  XCODE_XIP_TOKEN: ${{ secrets.XCODE_XIP_TOKEN }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+                  APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+                  IOS_TEST_DEVICE_UDID: ${{ secrets.IOS_TEST_DEVICE_UDID }}
+                  IOS_TEST_DEVICE_NAME: ${{ secrets.IOS_TEST_DEVICE_NAME }}
+              run: |
+                  python3 - <<'PY'
+                  import base64, os, pathlib, re
+                  keys = ('XCODE_XIP_URL', 'XCODE_XIP_SHA256', 'XCODE_XIP_TOKEN', 'APPLE_API_KEY_ID',
+                          'APPLE_API_ISSUER_ID', 'APPLE_API_KEY_P8_BASE64', 'IOS_TEST_DEVICE_UDID',
+                          'IOS_TEST_DEVICE_NAME')
+                  vals = [os.environ.get(k, '') for k in keys]
+                  vals = [v for v in vals if v]
+                  extra = []
+                  for v in list(vals):
+                      try:
+                          d = base64.b64decode(v, validate=True)
+                          if len(d) > 40:
+                              extra.append(d.decode('utf-8', 'ignore'))
+                      except Exception:
+                          pass
+                  needles = sorted(set(vals + extra), key=len, reverse=True)
+                  changed = 0
+                  for p in pathlib.Path('ci-out').glob('*.log'):
+                      try:
+                          s = p.read_text(errors='replace')
+                      except Exception:
+                          continue
+                      o = s
+                      for n in needles:
+                          if n:
+                              s = s.replace(n, '[REDACTADO]')
+                      s = re.sub(r'-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----', '[REDACTADO]', s, flags=re.S)
+                      if s != o:
+                          p.write_text(s)
+                          changed += 1
+                  print(f'redacao_logs_ios=ok (arquivos_alterados={changed}; valores nunca ecoados)')
+                  PY
+
+            - name: Upload iOS xtool logs
+              if: always() && steps.redacao.outcome == 'success'
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+              with:
+                  name: ios-xtool-logs
+                  path: |
+                      ci-out/xtool-help.log
+                      ci-out/xtool-sha256.log
+                      ci-out/swift-version.log
+                      ci-out/ios-pod-install.log
+                      ci-out/sh-bash.log
+                      ci-out/swift-bridging.log
+                      ci-out/copypng-shim.log
+                      ci-out/ditto-shim.log
+                      ci-out/codesign-shim.log
+                      ci-out/ios-xtool-status.log
+                      ci-out/xcodebuild-shim.log
+                      ci-out/ios-xcode-install.log
+                      ci-out/ios-pods-pbxproj-normalize.log
+                      ci-out/ios-xtool-build.log
+                      ci-out/ios-xtool-build-diagnostico.log
+                      ci-out/ios-ipa.sha256
+                  retention-days: 7
+                  if-no-files-found: ignore

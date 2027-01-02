@@ -18,7 +18,8 @@
 import { AppState } from 'react-native';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import Fleetbase from '@fleetbase/sdk';
-import { NavigatorAdapter } from './NavigatorAdapter';
+import { ApiError, NavigatorAdapter } from './NavigatorAdapter';
+import { normalizeNexusBffBaseUrl } from './bff';
 import { mutationQueue, type MutationQueue, type QueueSnapshot } from './queue';
 import { clearResponseCache, setCacheScope } from '../data/responseCache';
 import { orderStore } from '../data/orderStore';
@@ -30,11 +31,33 @@ export interface FleetbaseContextValue {
     queue: MutationQueue;
 }
 
+function unconfiguredAdapter(): NavigatorAdapter {
+    const reject = () => Promise.reject(new ApiError('Nexus BFF endpoint is not configured for this build', undefined, false));
+    return {
+        host: null,
+        namespace: null,
+        ownerId: undefined,
+        get: reject,
+        post: reject,
+        put: reject,
+        patch: reject,
+        delete: reject,
+        request: reject,
+        absoluteUrl: () => '',
+        setUserToken: () => {},
+        setPlatformToken: () => {},
+        isReachable: () => false,
+        onReachabilityChange: () => () => {},
+        recheckReachability: () => {},
+    } as unknown as NavigatorAdapter;
+}
+
 const FleetbaseContext = createContext<FleetbaseContextValue | null>(null);
 
 export interface FleetbaseProviderProps {
     children: React.ReactNode;
-    host: string;
+    /** Origem HTTPS do build ou base do BFF Nexus; sem default externo. */
+    host?: string;
     namespace?: string;
     platformToken?: string;
     /** Driver Sanctum token. Changing this does NOT rebuild the adapter. */
@@ -56,7 +79,6 @@ export interface FleetbaseProviderProps {
 export function FleetbaseProvider({
     children,
     host,
-    namespace = 'v1',
     platformToken,
     userToken,
     driverId,
@@ -65,6 +87,8 @@ export function FleetbaseProvider({
     queue = mutationQueue,
     isConnected = true,
 }: FleetbaseProviderProps) {
+    const bffBaseUrl = normalizeNexusBffBaseUrl(host);
+
     /*
      * The response cache answers for one session at a time. Set while
      * rendering rather than in an effect: effects run children first, and the
@@ -72,7 +96,7 @@ export function FleetbaseProvider({
      * by the time they read it the scope has to be the one they belong to.
      * Setting it is idempotent and touches nothing React holds.
      */
-    setCacheScope({ host, organizationId, driverId });
+    setCacheScope({ host: bffBaseUrl ?? '', organizationId, driverId });
 
     /*
      * A driver going away is a sign-out (asked for, forced by a 401, or part
@@ -98,11 +122,14 @@ export function FleetbaseProvider({
     const unauthorizedRef = useRef(onUnauthorized);
     unauthorizedRef.current = onUnauthorized;
 
-    // Built once per host/namespace. Credentials are pushed in below.
+    // Built once per configured BFF endpoint. Credentials are pushed in below.
     const value = useMemo<FleetbaseContextValue>(() => {
+        if (!bffBaseUrl) {
+            return { fleetbase: null as unknown as Fleetbase, adapter: unconfiguredAdapter(), queue };
+        }
+
         const adapter = new NavigatorAdapter({
-            host,
-            namespace,
+            host: bffBaseUrl,
             platformToken,
             userToken,
             queue,
@@ -110,13 +137,13 @@ export function FleetbaseProvider({
             describe: describeMutation,
         });
 
-        // The SDK requires a non-empty publicKey; the adapter decides the real
+        // The SDK requires a non-empty public key; the adapter decides the real
         // credential per request, so this value is never used for auth.
-        const fleetbase = new Fleetbase(userToken ?? platformToken ?? 'unconfigured', { host, namespace, adapter });
+        const fleetbase = new Fleetbase(userToken ?? platformToken ?? 'unconfigured', { host: bffBaseUrl, adapter });
 
         return { fleetbase, adapter, queue };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [host, namespace, queue]);
+    }, [bffBaseUrl, queue]);
 
     // Credentials flow in without invalidating the instance.
     useEffect(() => {
@@ -162,7 +189,7 @@ export function FleetbaseProvider({
 
 export function useFleetbase(): FleetbaseContextValue {
     const ctx = useContext(FleetbaseContext);
-    if (!ctx) throw new Error('useFleetbase must be used within a FleetbaseProvider');
+    if (!ctx) throw new Error('Service context unavailable');
     return ctx;
 }
 

@@ -104,7 +104,7 @@ function bodyFor(proof: ProofPayload): Record<string, unknown> {
         return { photos: proof.photos.map(toBareBase64) };
     }
     if (proof.method === 'signature') {
-        return { signature: toBareBase64(proof.signature), remarks: proof.remarks ?? 'Captured in Navigator' };
+        return { signature: toBareBase64(proof.signature), remarks: proof.remarks ?? 'Capturado no Nexus Motorista' };
     }
     /*
      * capture-qr takes a single `code`: the text the camera read, as it read it

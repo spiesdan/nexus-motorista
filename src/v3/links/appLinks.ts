@@ -5,11 +5,11 @@
  *   {scheme}://order/{order_id}            also orders/{id}
  *   {scheme}://chat/{chat_channel_id}      also conversation/{id}
  *   {scheme}://offer/{order_id}?expires_at=ISO
- *   https://{brand link domain}/[navigator/]order|chat|offer/{id}   (universal / app links)
  *
  * Optional query: `org` (the organisation's name, for the card shown above
- * sign-in) and `expires_at` (an offer's countdown). `{scheme}://configure` is the
- * Console's server link, handled elsewhere.
+ * sign-in) and `expires_at` (an offer's countdown). Somente os schemes Nexus
+ * do build são aceitos; qualquer deep link de configuração de host/credencial
+ * é ignorado.
  *
  * Opening goes through the same functions a tapped push uses (openOrder,
  * openConversation, and the incoming-offer overlay), and is held until the
@@ -21,6 +21,9 @@ import { noteOfferPing } from '../realtime/offerSignals';
 import { parsePush, type PushNotificationLike } from '../realtime/push';
 
 export type AppLinkKind = 'order' | 'chat' | 'offer';
+
+/** Schemes do app Nexus (mesmos de APP_LINK_PREFIX/APP_IDENTIFIER). */
+const NEXUS_APP_SCHEMES = new Set(['nexusmotorista', 'br.com.nexus.motorista']);
 
 export interface AppLink {
     kind: AppLinkKind;
@@ -61,10 +64,8 @@ export function parseAppLink(url: unknown): AppLink | null {
     const match = /^([a-z][a-z0-9+.-]*):\/\/([^?#]*)/i.exec(trimmed);
     if (!match) return null;
     const scheme = match[1].toLowerCase();
-    let segments = match[2].split('/').filter(Boolean).map(decode);
-    // https://host/... — the host is the first segment; a custom scheme's first segment is the kind.
-    if (scheme === 'http' || scheme === 'https') segments = segments.slice(1);
-    if (segments[0]?.toLowerCase() === 'navigator') segments = segments.slice(1);
+    if (!NEXUS_APP_SCHEMES.has(scheme)) return null;
+    const segments = match[2].split('/').filter(Boolean).map(decode);
     const kind = KIND_OF[segments[0]?.toLowerCase() ?? ''];
     const id = segments[1];
     if (!kind || !id || !ID.test(id)) return null;

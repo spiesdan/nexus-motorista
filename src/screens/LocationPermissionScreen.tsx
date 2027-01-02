@@ -11,7 +11,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import useDimensions from '../hooks/use-dimensions';
 
 const LocationPermissionScreen: React.FC = () => {
-    const privacyPolicyUrl = 'https://www.fleetbase.io/privacy-policy';
+    const privacyPolicyUrl = '';
     const navigation = useNavigation();
     const insets = useSafeAreaInsets();
     const { screenWidth } = useDimensions();

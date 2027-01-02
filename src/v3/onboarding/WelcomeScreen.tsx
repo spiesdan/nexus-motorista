@@ -7,7 +7,7 @@
  * bottom of the screen, so nothing depends on the map's height to be visible.
  */
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Linking, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
@@ -15,7 +15,6 @@ import { Body, Caption, Display, Secondary } from '../ui/Text';
 import { brandLogoSource, BrandLogo } from '../branding/BrandLogo';
 import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
-import { displayHost } from '../connection/instanceLink';
 import { BigButton } from './AuthScaffold';
 import { RouteAnimation } from './RouteAnimation';
 
@@ -23,10 +22,6 @@ export interface WelcomeScreenProps {
     onSignIn: () => void;
     /** Starts joining as a new driver. Omit when the server does not offer it. */
     onGetStarted?: () => void;
-    /** Opens linking to another server. Omit to hide the option. */
-    onLink?: () => void;
-    /** Set when the app is linked to a server other than the build's own. */
-    linkedHost?: string;
     organizationName?: string;
     /** The app's name as the build brands it. */
     appName?: string;
@@ -54,7 +49,7 @@ function Mark({ appName }: { appName: string }) {
     if (hasLogo) return <BrandLogo height={40} maxWidth={200} />;
     return (
         <XStack alignItems="center" gap={10} testID="welcome-mark">
-            {/* The app icon (assets/brand/navigator-icon.svg, "Moonlit"): the heading arrow over a night horizon, its lane in the brand's colour. */}
+            {/* Placeholder neutro da base P5; o tema final vem do Design UX. */}
             <YStack width={40} height={40} borderRadius={10} overflow="hidden">
                 <Svg width={40} height={40} viewBox="0 0 120 120">
                     <Defs>
@@ -84,23 +79,12 @@ function Mark({ appName }: { appName: string }) {
     );
 }
 
-function QrGlyph({ color }: { color: string }) {
-    return (
-        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <Rect x={3} y={3} width={7} height={7} rx={1.5} />
-            <Rect x={14} y={3} width={7} height={7} rx={1.5} />
-            <Rect x={3} y={14} width={7} height={7} rx={1.5} />
-            <Path d="M14 14h3v3M21 14v7h-7" />
-        </Svg>
-    );
-}
-
-export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, organizationName, appName = 'Fleetbase Navigator' }: WelcomeScreenProps) {
+export function WelcomeScreen({ onSignIn, onGetStarted, organizationName, appName = 'Nexus Motorista' }: WelcomeScreenProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
-    const named = organizationName && organizationName !== 'Navigator' ? organizationName : undefined;
+    const named = organizationName && organizationName !== 'Nexus Motorista' ? organizationName : undefined;
 
     return (
         <View style={[styles.root, { backgroundColor: theme.background?.val as string }]} testID="welcome-screen">
@@ -146,24 +130,20 @@ export function WelcomeScreen({ onSignIn, onGetStarted, onLink, linkedHost, orga
                     </YStack>
                 </Rise>
 
-                {onLink ? (
-                    <Rise delay={1000}>
-                        <XStack alignItems="center" justifyContent="space-between" gap={space[3]}>
-                            <XStack flex={1} alignItems="center" gap={space[2]}>
-                                {linkedHost ? <YStack width={8} height={8} borderRadius={4} backgroundColor="$successText" /> : null}
-                                <Secondary flex={1} fontSize={13} numberOfLines={2} testID={linkedHost ? 'welcome-linked' : 'welcome-link-hint'}>
-                                    {linkedHost ? t('welcome.connectedTo', { host: displayHost(linkedHost) }) : t('welcome.ownServer')}
-                                </Secondary>
-                            </XStack>
-                            <XStack alignItems="center" gap={space[2]} height={44} paddingHorizontal={14} borderRadius={12} borderWidth={1} borderColor="$border" onPress={onLink} pressStyle={{ opacity: 0.6 }} accessibilityRole="button" testID="welcome-link">
-                                <QrGlyph color={theme.textPrimary?.val as string} />
-                                <Body fontSize={14} fontWeight="700" numberOfLines={1}>
-                                    {linkedHost ? t('welcome.changeServer') : t('welcome.scan')}
-                                </Body>
-                            </XStack>
-                        </XStack>
-                    </Rise>
-                ) : null}
+                <Rise delay={1000}>
+                    <XStack justifyContent="center">
+                        <Body
+                            fontSize={12}
+                            textDecorationLine="underline"
+                            onPress={() => Linking.openURL('https://github.com/spiesdan/nexus-motorista')}
+                            accessibilityRole="link"
+                            testID="welcome-source-offer"
+                        >
+                            Código-fonte (AGPL)
+                        </Body>
+                    </XStack>
+                </Rise>
+
             </View>
         </View>
     );

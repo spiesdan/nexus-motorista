@@ -1,14 +1,8 @@
 /**
  * v3 cutover flag.
  *
- * `main` must stay shippable while v3 is built, so the whole presentation layer
- * is selected at the root. The two trees never coexist inside one
- * TamaguiProvider: v2 components read tokens like `$red-600` and
- * `$borderColorWithShadow` that the Waypoint config deliberately does not
- * define, and v3 components read `$surfaceRaised` / `$onPrimary` / status
- * families that v2 does not define. Mixing them silently resolves to undefined.
- *
- * Set NAVIGATOR_V3=true in .env to build the v3 shell.
+ * O app nativo da base P5 roda a árvore v3 por padrão; MOTORISTA_V3=false
+ * continua permitindo voltar à árvore legada durante a transição.
  */
 // Deliberately from utils/tamagui rather than utils/config: the latter
 // re-exports from utils/index.js, which imports the **v2 tamagui.config** and
@@ -25,7 +19,9 @@ function toBoolean(value: unknown): boolean {
 }
 
 export function isV3Enabled(): boolean {
-    return toBoolean(config('NAVIGATOR_V3', false));
+    const raw = config('MOTORISTA_V3', 'true');
+    if (raw === undefined || raw === null || raw === '') return true;
+    return toBoolean(raw);
 }
 
-export const V3_FLAG_KEY = 'NAVIGATOR_V3';
+export const V3_FLAG_KEY = 'MOTORISTA_V3';
