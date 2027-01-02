@@ -20,12 +20,14 @@ em PRs próprios no `spiesdan/nexus`).
   (`google-services.json`, `GoogleService-Info.plist`, keystore de debug e `.env` fora do git).
 - Build mínimo: Android `./gradlew assembleDebug` (compileSdk/target 36, buildTools 36.0.0,
   NDK 27.1.12297006, Gradle 8.13, RN 0.86.3, minSdk 24) em runner Linux; iOS via **xtool 2.0.0-beta.6**
-  em runner Linux (CocoaPods >= 1.16, Ruby >= 3.1), condicionado a Xcode.xip/Apple Developer Program do dono.
+  em runner Linux (CocoaPods >= 1.16, Ruby >= 3.1), condicionado apenas ao Xcode.xip do dono
+  (`XCODE_XIP_URL` + `XCODE_XIP_SHA256`); gera **IPA não assinado** para uso pessoal não comercial
+  (sem App Store/TestFlight/Programa Apple Developer pago).
 - Fora do primeiro build por decisão (P5/D-24): OTP/SMS, signup público, self-hosted/link de instância,
   login social (Google/Apple), troca de organização e extensões de terceiros. A árvore v3 permanece;
   os fluxos fora de escopo estão neutralizados no pré-login e o backend será ligado ao BFF Nexus nos próximos PRs.
 - **Sem build nativo local** (máquina de 8 GB): builds rodam só no CI Linux (`.github/workflows/ci.yml`).
-  O job iOS roda até o limite de insumos e registra o bloqueio de Xcode.xip/Apple; não é declarado verde sem o insumo.
+  O job iOS exige apenas o Xcode.xip do dono e registra `BLOQUEADO_INSUMO` sem ele; não é declarado verde sem o IPA.
 - **Android standalone:** `assembleDebug` embute o JS bundle (`assets/index.android.bundle`), sem cleartext
   (`network_security_config` e manifesto mesclado sem `usesCleartextTraffic`) e com poda de permissões herdadas
   (só INTERNET, ACCESS_NETWORK_STATE, localização fina/aproximada, CAMERA e POST_NOTIFICATIONS).
@@ -42,8 +44,13 @@ em PRs próprios no `spiesdan/nexus`).
   fluxos self-hosted/link-instance/deep link `configure` e telas legadas foram removidos, e chaves antigas
   de storage são limpas no boot. A tela Ajuda traz "Sobre e licenças" com a atribuição AGPL e
   "Código-fonte (AGPL)".
-- **Artefatos são instaláveis apenas para teste** (APK debug por sideload; IPA assinado para iPhone real via xtool).
-  **Sem App Store Connect/TestFlight, Google Play Console, lojas, tag, release ou deploy.**
+- **Artefatos são instaláveis apenas para teste** (APK debug por sideload; **IPA não assinado** gerado pelo xtool
+  para **uso pessoal não comercial**). **Sem App Store Connect/TestFlight, Google Play Console, Programa Apple
+  Developer pago, lojas, tag, release ou deploy.**
+  O IPA sai **não assinado**: a assinatura/instalação no iPhone é passo local do dono com Apple ID gratuito via
+  xtool (modo password: Apple ID + senha + 2FA; validade 7 dias, re-assinar depois) ou certificado/adhoc próprio,
+  se houver — ver "Assinatura e instalação locais" abaixo. Nenhum Apple ID, senha, UDID ou chave entra no CI,
+  repo, PR, log ou artefato.
   O APK de teste é **debug** (`debuggable=true`, assinado com certificado de debug e `debug-overrides` confiando CAs
   do usuário) — aceito conscientemente para sideload de teste; a futura build de sideload de produção/release exigirá
   `debuggable=false`, assinatura própria e remoção desse `debug-overrides` (não é bloqueio desta base).
@@ -51,7 +58,7 @@ em PRs próprios no `spiesdan/nexus`).
   ao diretório extraído do artifact; `sha256sum -c android-apk.sha256` / `sha256sum -c ios-ipa.sha256`
   validam o binário no mesmo diretório.
 
-### Insumos iOS (7 + token opcional) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
+### Insumos iOS (2 obrigatórios + token opcional) — secrets do dono/DevOps, nunca no repo/PR/log/artefato
 
 1. `XCODE_XIP_URL` — URL https privada de leitura do Xcode.xip 27.3 (presigned de longa duração, ou asset de release do GitHub, ex. `https://api.github.com/repos/spiesdan/nexus-ios-inputs/releases/assets/<id>`). Aceita também URL direta de bucket público.
 2. `XCODE_XIP_SHA256` — sha256 esperado do Xcode.xip; o CI baixa com `curl -fL --proto '=https' --tlsv1.2`
@@ -59,23 +66,39 @@ em PRs próprios no `spiesdan/nexus`).
    cacheia com `actions/cache` (`key: xcode-<sha256>`) e remove o `.xip` do runner após a extração.
    Esses dois secrets ficam no `env` apenas dos steps que baixam/verificam o `.xip` (nunca no job inteiro,
    nem em `yarn install`/`bundle install`/`pod install`).
-   **`XCODE_XIP_TOKEN` (opcional, 8º secret):** para asset em repo privado do GitHub, o step de download envia
+   **`XCODE_XIP_TOKEN` (opcional):** para asset em repo privado do GitHub, o step de download envia
    `Authorization: Bearer <token>` + `Accept: application/octet-stream` via `-K -`; o token só é enviado a hosts
    `api.github.com`/`github.com` por https (nunca a URL direta de bucket pré-assinado). URL e token não são ecoados.
-   Antes do upload, `ios-xtool-logs` passa por redação dos valores de secret (7 insumos + `XCODE_XIP_TOKEN`, quando
-   existirem) e de blocos de chave privada em `ci-out/*.log`; o upload do artifact só roda se a redação concluir com sucesso,
-   pois o artifact não é mascarado pelo runner.
-3. `APPLE_API_KEY_P8_BASE64` — chave `.p8` da App Store Connect API Key em base64.
-4. `APPLE_API_KEY_ID` — Key ID da API Key.
-5. `APPLE_API_ISSUER_ID` — Issuer ID da API Key.
-6. `IOS_TEST_DEVICE_UDID` — UDID do iPhone real de teste (mascarado em logs/relatórios; instalação é passo manual do dono via `xtool install`/usbmuxd).
-7. `IOS_TEST_DEVICE_NAME` — nome do iPhone de teste.
 
-Fluxo quando os 7 existem: `xtool auth login --mode key` (stdin, sem eco) → `xtool xcode install <Xcode.xip>` →
-`xtool dev build --ipa --sign --configuration release` em `ios/` → artifact `nexus-motorista-ios-<sha>-signed.ipa` + `ios-ipa.sha256`
-(checksum com basename relativo, gerado e conferido com `sha256sum -c` dentro de `ci-out/`).
-Sem os insumos, o job iOS termina vermelho explícito com `BLOQUEADO_INSUMO: falta Xcode.xip do dono (e Apple ID/UDID para IPA assinado)`
-e nenhum IPA/artefato é publicado. O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod install`, não compila nem assina.
+`APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`, `APPLE_API_KEY_P8_BASE64`, `IOS_TEST_DEVICE_UDID` e
+`IOS_TEST_DEVICE_NAME` **não são exigidos** pelo CI nem pelo gate — o job não fica vermelho nem
+`BLOQUEADO_INSUMO` por causa deles (não há App Store Connect API key/Programa pago no fluxo). Se o dono
+tiver algum cadastrado, ele entra apenas na redação de `ci-out/*.log` (incluindo base64/PEM) antes do upload.
+
+Fluxo quando `XCODE_XIP_URL` + `XCODE_XIP_SHA256` existem: `xtool xcode install <Xcode.xip>` →
+`xtool dev build --ipa --configuration release` em `ios/` (**sem `--sign`**) → artifact
+`nexus-motorista-ios-<sha>-unsigned.ipa` + `ios-ipa.sha256` (basename relativo, gerado e conferido com
+`sha256sum -c` dentro de `ci-out/`). O IPA sai **não assinado**. Antes do upload, `ios-xtool-logs` passa por
+redação dos valores de secret (XIP + `XCODE_XIP_TOKEN` + eventuais Apple/UDID) e de blocos de chave privada em
+`ci-out/*.log`; o upload do artifact só roda se a redação concluir com sucesso, pois o artifact não é mascarado
+pelo runner.
+
+Sem `XCODE_XIP_URL`/`XCODE_XIP_SHA256`, o job iOS termina vermelho explícito com
+`BLOQUEADO_INSUMO: falta Xcode.xip do dono (XCODE_XIP_URL + XCODE_XIP_SHA256)` e nenhum IPA/artefato é publicado.
+O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod install`, não compila nem assina.
+
+### Assinatura e instalação locais (uso pessoal não comercial — passo do dono)
+
+O CI não assina o IPA. Para instalar no iPhone real, o dono assina/instala localmente com o xtool 2.0.0-beta.6:
+
+- **Apple ID gratuito (modo password):** `xtool auth login --mode password` (Apple ID + senha + 2FA; o modo
+  password funciona com qualquer Apple ID e usa APIs privadas, conforme o próprio xtool). Depois, no projeto
+  `ios/`, `xtool dev build --ipa --sign --configuration release` e `xtool install <ipa>` com o iPhone conectado
+  via USB/usbmuxd. O perfil de desenvolvimento gratuito expira em **7 dias** — é preciso re-assinar depois.
+- **Certificado/adhoc próprio:** se o dono já tiver certificado/perfil, use o fluxo local equivalente.
+
+Nenhum Apple ID, senha, UDID ou chave entra no CI, repo, PR, log ou artefato. O objetivo é apenas uso pessoal
+não comercial; sem App Store, TestFlight ou Programa Apple Developer pago.
 
 ## Desenvolvimento local (JS)
 

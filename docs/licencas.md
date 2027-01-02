@@ -6,5 +6,5 @@
 - **Terceiros:** ver [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES). Fontes em `assets/fonts` mantêm suas licenças OFL em `assets/font-licenses/`.
 - **Gate:** `yarn check:licenses` falha se LICENSE/NOTICE/UPSTREAM/MODIFICATIONS/THIRD_PARTY_NOTICES sumirem ou se alguma dependência de produção declarar licença bloqueada (UNLICENSED/proprietária/BUSL/SSPL/Elastic/Commons-Clause).
 - **Isolamento:** nenhum arquivo, asset ou dependência deste fork entra em `spiesdan/nexus` (MIT).
-- **Insumos de CI (não embutidos no app):** xtool 2.0.0-beta.6 (MIT), toolchain Swift 6.4.0 Linux (Apache-2.0 + Runtime Library Exception) e Xcode.xip/SDK Apple fornecido pelo dono (não armazenado nem redistribuído no repo; licença/uso em Linux pendente de Jurídico/dono).
-- **Insumos de terceiros não incluídos:** Xcode.xip/Apple Developer Program, chaves Mapbox/Google Maps, FCM/APNs e keystore de release são do dono e entram por cofre/CI; nada disso vive no repositório.
+- **Insumos de CI (não embutidos no app):** xtool 2.0.0-beta.6 (MIT), toolchain Swift 6.4.0 Linux (Apache-2.0 + Runtime Library Exception) e Xcode.xip/SDK Apple fornecido pelo dono (não armazenado nem redistribuído no repo; uso pessoal não comercial em Linux conforme decisão do dono em 02/01/2027).
+- **Insumos de terceiros não incluídos:** Xcode.xip, chaves Mapbox/Google Maps, FCM/APNs e keystore de release são do dono e entram por cofre/CI; nada disso vive no repositório. O fluxo iOS é uso pessoal não comercial, sem App Store Connect API key/Programa Apple Developer pago.
