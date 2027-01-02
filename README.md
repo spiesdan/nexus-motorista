@@ -94,8 +94,9 @@ O shim de `xcodebuild -version`/`command -v ccache` é só de preflight do `pod 
 
 **Compatibilidade xtool 2.0.0-beta.6 / Xcode 27.3 (CI Linux):** o xtool não emula `ibtool`, então os
 storyboards `LaunchScreen.storyboard`/`BootSplash.storyboard` foram retirados do target (o launch usa
-`UILaunchScreen` no `Info.plist` e o `AppDelegate` não injeta mais o storyboard nativo do RNBootSplash; a
-`LaunchCurtain` do JS cobre a abertura). O `Podfile` eleva o `IPHONEOS_DEPLOYMENT_TARGET` dos pods para `15.1`
+`UILaunchScreen` no `Info.plist` com `UIColorName=BootSplashColor`, colorset `#04060B` em `Images.xcassets`
+igual ao fundo sólido da `BootSplashBackground`, para não haver flash de cor antes da `LaunchCurtain` do JS;
+o `AppDelegate` não injeta mais o storyboard nativo do RNBootSplash). O `Podfile` eleva o `IPHONEOS_DEPLOYMENT_TARGET` dos pods para `15.1`
 (piso do app; o Xcode 27.3 só aceita de 15.0 a 27.3.x) e o `normalize-pods-pbxproj.rb` falha se sobrar target
 abaixo de 15.0. O `HERMES_CLI_PATH` dos xcconfigs do CocoaPods (que aponta para `hermesc/osx-bin/hermesc`, binário
 Mach-O) é trocado no runner Linux para `hermesc/linux64-bin/hermesc` (ELF do mesmo pacote `hermes-compiler`);

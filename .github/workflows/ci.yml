@@ -710,6 +710,8 @@ jobs:
                   test -x "$RUNNER_TEMP/xtool-tools/copypng"
                   test -x "$RUNNER_TEMP/xtool-tools/ditto"
                   test -x /usr/bin/codesign
+                  BUILD_MARKER="$RUNNER_TEMP/ios-build-start.marker"
+                  : > "$BUILD_MARKER"
                   set +e
                   ( cd ios && "$XTOOL" dev build --ipa --configuration release ) 2>&1 | tee ci-out/ios-xtool-build.log
                   BUILD_RC=${PIPESTATUS[0]}
@@ -727,8 +729,15 @@ jobs:
                     exit "$BUILD_RC"
                   fi
                   echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true) codesign_shim_calls=$(grep -c '^codesign_shim ' ci-out/codesign-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
-                  IPA=$(find . -name '*.ipa' -newer ci-out/ios-xtool-status.log | head -1)
-                  test -n "$IPA"
+                  # O IPA e mais antigo que o ultimo append em ios-xtool-status.log; usa marcador criado
+                  # antes do build (nao o status.log) para nao depender de mtime posterior.
+                  IPA=$(find ios -name '*.ipa' -type f -newer "$BUILD_MARKER" | head -1)
+                  if [ -z "$IPA" ]; then
+                    echo "ipa_nao_encontrado_apos_build=1 (marker=$BUILD_MARKER)" | tee -a ci-out/ios-xtool-status.log
+                    find ios -name '*.ipa' -type f -exec ls -la {} + 2>/dev/null | tee -a ci-out/ios-xtool-status.log || true
+                    exit 1
+                  fi
+                  echo "ipa_path=$IPA" | tee -a ci-out/ios-xtool-status.log
                   SHA="$HEAD_SHA"
                   cp "$IPA" "ci-out/nexus-motorista-ios-${SHA}-unsigned.ipa"
                   test -s "ci-out/nexus-motorista-ios-${SHA}-unsigned.ipa"

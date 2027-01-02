@@ -59,7 +59,8 @@ class AppDelegate: RCTAppDelegate {
 
     override func customize(_ rootView: RCTRootView!) {
         // xtool 2.0.0-beta.6 nao emula ibtool: sem storyboard nativo de BootSplash;
-        // o launch usa UILaunchScreen (Info.plist) e a LaunchCurtain do JS cobre a abertura.
+        // o launch usa UILaunchScreen (Info.plist, UIColorName=BootSplashColor #04060B)
+        // e a LaunchCurtain do JS cobre a abertura.
         super.customize(rootView)
     }
 }

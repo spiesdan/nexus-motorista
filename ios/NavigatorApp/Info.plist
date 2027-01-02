@@ -100,7 +100,10 @@
 	<key>TSLocationManagerLicense</key>
 	<string>${TRANSISTORSOFT_LICENSE_KEY_IOS}</string>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>BootSplashColor</string>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
