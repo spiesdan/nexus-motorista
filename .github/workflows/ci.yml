@@ -560,11 +560,12 @@ jobs:
                   echo "insumos_ok=1" >> "$GITHUB_OUTPUT"
                   echo "insumos_ok=1 (XCODE_XIP_URL + XCODE_XIP_SHA256 presentes; build do IPA nao assinado roda no proximo passo)" | tee -a ci-out/ios-xtool-status.log
 
-            - name: Shims de ferramentas Apple ausentes no xtool Linux (copypng + ditto)
+            - name: Shims de ferramentas Apple ausentes no xtool Linux (copypng + ditto + codesign)
               run: |
                   mkdir -p ci-out "$RUNNER_TEMP/xtool-tools"
                   : > ci-out/copypng-shim.log
                   : > ci-out/ditto-shim.log
+                  : > ci-out/codesign-shim.log
                   cat > "$RUNNER_TEMP/xtool-tools/copypng" <<'SHIM'
                   #!/usr/bin/env bash
                   # copypng da Apple nao existe no xtool Linux: a tarefa CopyPNGFile tenta spawnar
@@ -636,8 +637,32 @@ jobs:
                     echo "ditto_shim ok src=$src dst=$dst" >> "$DITTO_SHIM_LOG"
                   fi
                   SHIM
-                  chmod +x "$RUNNER_TEMP/xtool-tools/copypng" "$RUNNER_TEMP/xtool-tools/ditto"
+                  cat > "$RUNNER_TEMP/xtool-tools/codesign" <<'SHIM'
+                  #!/usr/bin/env bash
+                  # /usr/bin/codesign (caminho absoluto do macOS) nao existe no xtool Linux: o
+                  # Pods-NavigatorApp-frameworks.sh gerado pelo CocoaPods o chama para assinar
+                  # ad-hoc os frameworks embutidos. O xtool tem codesign emulado no processo de
+                  # build (emulado via _emulate, com XTL_LOOPBACK_PATH no ambiente); este wrapper
+                  # em /usr/bin/codesign repassa para ele. Fora do build (sem XTL_LOOPBACK_PATH),
+                  # o IPA e nao assinado de proposito: registra e sai sem assinar.
+                  set -euo pipefail
+                  if [ -n "${CODESIGN_SHIM_LOG:-}" ]; then
+                    echo "codesign_shim args=$*" >> "$CODESIGN_SHIM_LOG"
+                  fi
+                  if [ -n "${XTL_LOOPBACK_PATH:-}" ]; then
+                    exec "$XTL_LOOPBACK_PATH" _emulate codesign "$@"
+                  fi
+                  echo "codesign(shim): fora do build do xtool (sem XTL_LOOPBACK_PATH); nao assina (IPA nao assinado por desenho)" >&2
+                  exit 0
+                  SHIM
+                  chmod +x "$RUNNER_TEMP/xtool-tools/copypng" "$RUNNER_TEMP/xtool-tools/ditto" "$RUNNER_TEMP/xtool-tools/codesign"
                   echo "$RUNNER_TEMP/xtool-tools" >> "$GITHUB_PATH"
+                  if [ -e /usr/bin/codesign ] || [ -L /usr/bin/codesign ]; then
+                    echo "codesign_path_inesperado=/usr/bin/codesign ja existe no runner" >&2
+                    exit 1
+                  fi
+                  sudo install -m 0755 "$RUNNER_TEMP/xtool-tools/codesign" /usr/bin/codesign
+                  test -x /usr/bin/codesign
                   # Autoteste com PNG 1x1 valido e opcoes reais dos tools.
                   python3 - <<'PY2'
                   import base64, pathlib
@@ -651,6 +676,7 @@ jobs:
                   rm -rf ci-out/copypng-selftest-in.png ci-out/copypng-selftest-out.png ci-out/ditto-selftest
                   echo "copypng_shim=ok (path=$RUNNER_TEMP/xtool-tools/copypng; which=$(PATH="$RUNNER_TEMP/xtool-tools:$PATH" command -v copypng); copia bytes identicos; opcoes ignoradas)" | tee -a ci-out/copypng-shim.log
                   echo "ditto_shim=ok (path=$RUNNER_TEMP/xtool-tools/ditto; which=$(PATH="$RUNNER_TEMP/xtool-tools:$PATH" command -v ditto); copia arquivo/diretorio; opcoes ignoradas)" | tee -a ci-out/ditto-shim.log
+                  echo "codesign_shim=ok (path=/usr/bin/codesign; wrapper delegando a xtool _emulate codesign quando XTL_LOOPBACK_PATH existe; fora do build nao assina)" | tee -a ci-out/codesign-shim.log
 
             - name: Build do IPA NAO ASSINADO com xtool (uso pessoal nao comercial; sem --sign; sem lojas)
               if: steps.insumos.outputs.insumos_ok == '1'
@@ -680,8 +706,10 @@ jobs:
                   export PATH="$RUNNER_TEMP/xtool-tools:$PATH"
                   export COPYPNG_SHIM_LOG="$PWD/ci-out/copypng-shim.log"
                   export DITTO_SHIM_LOG="$PWD/ci-out/ditto-shim.log"
+                  export CODESIGN_SHIM_LOG="$PWD/ci-out/codesign-shim.log"
                   test -x "$RUNNER_TEMP/xtool-tools/copypng"
                   test -x "$RUNNER_TEMP/xtool-tools/ditto"
+                  test -x /usr/bin/codesign
                   set +e
                   ( cd ios && "$XTOOL" dev build --ipa --configuration release ) 2>&1 | tee ci-out/ios-xtool-build.log
                   BUILD_RC=${PIPESTATUS[0]}
@@ -695,10 +723,10 @@ jobs:
                       tail -80 ci-out/ios-xtool-build-verbose.log || true
                     } | cut -c1-12000 > ci-out/ios-xtool-build-diagnostico.log
                     rm -f ci-out/ios-xtool-build-verbose.log
-                    echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
+                    echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true) codesign_shim_calls=$(grep -c '^codesign_shim ' ci-out/codesign-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
                     exit "$BUILD_RC"
                   fi
-                  echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
+                  echo "copypng_shim_calls=$(grep -c '^copypng_shim ok' ci-out/copypng-shim.log || true) ditto_shim_calls=$(grep -c '^ditto_shim ok' ci-out/ditto-shim.log || true) codesign_shim_calls=$(grep -c '^codesign_shim ' ci-out/codesign-shim.log || true)" | tee -a ci-out/ios-xtool-status.log
                   IPA=$(find . -name '*.ipa' -newer ci-out/ios-xtool-status.log | head -1)
                   test -n "$IPA"
                   SHA="$HEAD_SHA"
@@ -782,6 +810,7 @@ jobs:
                       ci-out/swift-bridging.log
                       ci-out/copypng-shim.log
                       ci-out/ditto-shim.log
+                      ci-out/codesign-shim.log
                       ci-out/ios-xtool-status.log
                       ci-out/xcodebuild-shim.log
                       ci-out/ios-xcode-install.log

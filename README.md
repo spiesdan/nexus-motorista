@@ -107,8 +107,13 @@ Apple não existe no xtool Linux (a tarefa `CopyPNGFile` falha com `unable to sp
 instala shims em `PATH` para `copypng` (exige PNG válido, copia os bytes idênticos e ignora `-compress` e
 `-strip-PNG-text`) e para `ditto` (alguns scripts de pods, como o `Copy generated compatibility header` do
 `PromisesSwift`, chamam `ditto` sem `set -e`; sem o shim o modulemap fica só com o submodule Swift e quebra a
-compilação de módulos Objective-C que importam `PromisesSwift`). As chamadas ficam em `copypng-shim.log` e
-`ditto-shim.log` no artifact `ios-xtool-logs`. O toolchain Swift OSS do Linux não inclui `usr/include` no
+compilação de módulos Objective-C que importam `PromisesSwift`). O script `Pods-NavigatorApp-frameworks.sh`
+gerado pelo CocoaPods chama o caminho absoluto `/usr/bin/codesign` do macOS para assinar ad-hoc os frameworks
+embutidos; no Linux do xtool esse binário não existe. O job instala `/usr/bin/codesign` como wrapper que
+delega ao `codesign` emulado do próprio xtool (`"$XTL_LOOPBACK_PATH" _emulate codesign "$@"`, disponível só no
+ambiente do build); fora do build ele apenas registra e não assina, coerente com o IPA não assinado. As
+chamadas ficam em `copypng-shim.log`, `ditto-shim.log` e `codesign-shim.log` no artifact `ios-xtool-logs`.
+O toolchain Swift OSS do Linux não inclui `usr/include` no
 search path padrão do Clang; o job copia `swift/bridging` do toolchain para `/usr/local/include/swift/` e para
 um diretório dedicado exportado em `SWIFT_BRIDGING_INCLUDE`, prova que `SWIFT_COMPUTED_PROPERTY` expande para
 `import_computed_property` (`swift-bridging.log`) e o `Podfile` adiciona esse diretório em
